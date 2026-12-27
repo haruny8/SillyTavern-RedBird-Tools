@@ -19,8 +19,7 @@ import { DRAWERS, drawerButtonHandlers, extButtonHandlers, extDrawers, openDrawe
 import { ToolboxButton } from './EnvStatus';
 import { applyingCard, applyingPreset, arrived, waiting, type Waiting } from '../tools/env/autoapply';
 import { lookApplying } from '../look/cardLook';
-import { openPersonaPicker, personaStatus, StatusBar, worldStatus } from './StatusBar';
-import { personaThumb } from '../st/personas';
+import { StatusBar, worldStatus } from './StatusBar';
 import { working } from '../st/busy';
 import { activeConnection, apiConnected } from '../tools/model';
 import { guideUrl } from '../ui/copy';
@@ -160,19 +159,6 @@ function goHome(): void {
   if (inChat()) trigger('#option_close_chat');
 }
 
-/** Only offered inside a chat: a new save for the current character / group (ST asks to confirm). */
-/** 手机顶栏：现在用的人设的头像，点了打开人设面板（和电脑状态栏里的人设一样）。 */
-function PersonaButton() {
-  void personaTick.value; // 酒馆换了人设（人设面板里换、换聊天时自动换）就重画
-  const p = personaStatus();
-  if (!p.avatar) return null;
-  return (
-    <button type="button" class="rbt-icon-btn rbt-nav-persona" title={t('人设：{name}', { name: p.name })} aria-label={t('人设：{name}', { name: p.name })} onClick={openPersonaPicker}>
-      <img src={personaThumb(p.avatar)} alt="" />
-    </button>
-  );
-}
-
 function newChat(): void {
   if (inSavedChat()) trigger('#option_start_new_chat');
 }
@@ -188,6 +174,33 @@ function DrawerButton({ k, compact, label, title, dot, count }: { k: DrawerKey; 
       {/* 本数跟在名字后面，灰色小字（放在图标右上角像未读提醒，玩家会想点掉它） */}
       <span>{label ?? d.label}{count !== undefined && count > 0 && <small class="rbt-gbtn-n">{count}</small>}</span>
       {dot && <span class="rbt-dot" title={dot} />}
+    </button>
+  );
+}
+
+function ToastTomeButton() {
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    const sync = (event?: Event) => {
+      const detail = (event as CustomEvent<{ count?: number }> | undefined)?.detail;
+      const badge = document.querySelector<HTMLElement>('.tt-badge');
+      const badgeCount = badge?.classList.contains('tt-badge--visible')
+        ? Number.parseInt(badge.querySelector('.tt-badge-count')?.textContent ?? '', 10) || 0
+        : 0;
+      const count = Number.isFinite(detail?.count) ? Math.max(0, detail!.count!) : badgeCount;
+      setUnread((current) => current === count ? current : count);
+    };
+    sync();
+    document.addEventListener('toast-tome:unread-count', sync);
+    return () => document.removeEventListener('toast-tome:unread-count', sync);
+  }, []);
+
+  const openToastTome = () => document.dispatchEvent(new Event('toast-tome:toggle-panel'));
+  return (
+    <button type="button" class="rbt-gbtn rbt-toast-tome" title="Toast Tome" aria-label="Toast Tome" onClick={openToastTome}>
+      <i class="fa-solid fa-bell fa-fw" />
+      <span>Toast Tome</span>
+      {unread > 0 && <small class="rbt-toast-tome-count">{unread > 99 ? '99+' : unread}</small>}
     </button>
   );
 }
@@ -217,11 +230,12 @@ function setGridOpen(v: boolean): void {
 
 function GlobalsGrid() {
   const st = (k: DrawerKey) => <DrawerButton key={k} k={k} title={k === 'api' && !apiOnline.value ? t('API 没连上') : undefined} dot={k === 'api' && !apiOnline.value ? t('API 没连上') : undefined} />;
+  const globalButton = (k: DrawerKey) => k === 'formatting' ? <ToastTomeButton key={k} /> : st(k);
   const items = [
-    ...ST_KEYS.slice(0, 5).map(st),
+    ...ST_KEYS.slice(0, 5).map(globalButton),
     // 世界书也放进这一格（手机上没有状态栏，原来只能从「当前角色」那块进）
     <WorldButton key="worldinfo" grid />,
-    ...ST_KEYS.slice(5).map(st),
+    ...ST_KEYS.slice(5).map(globalButton),
     ...extDrawers.value.map((x) => <ExtButton key={x.id} x={x} />),
   ];
   const overflow = items.length > GRID_SLOTS;
@@ -439,6 +453,9 @@ function FootMore({ version }: { version: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  void chatTick.value;
+  const phoneChat = compact.value && !waiting.value && Boolean(currentCharacter() || ctx().groupId);
+  const hasChatHistory = phoneChat && Boolean(ctx().getCurrentChatId?.());
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => { const t = e.target as Node; if (!ref.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false); };
@@ -450,6 +467,11 @@ function FootMore({ version }: { version: string }) {
   const link = (href: string, icon: string, label: string) => (
     <a role="menuitem" href={href} target="_blank" rel="noopener" onClick={() => setOpen(false)}><i class={`${icon} fa-fw`} /> {label}</a>
   );
+  const chatAction = (icon: string, label: string, run: () => void) => (
+    <button type="button" role="menuitem" onClick={() => { setOpen(false); setNavOpen(false); run(); }}>
+      <i class={`fa-solid ${icon} fa-fw`} /> {label}
+    </button>
+  );
   return (
     <div class="rbt-foot-more" ref={ref}>
       <button type="button" class={'rbt-foot-btn' + (open ? ' active' : '')} title={t('更多：使用说明、酒馆的文档')} aria-label={t('更多')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -457,6 +479,8 @@ function FootMore({ version }: { version: string }) {
       </button>
       {open && (
         <Menu title={t('更多')} cls="rbt-foot-menu" menuRef={menuRef} onClose={() => setOpen(false)}>
+          {hasChatHistory && chatAction('fa-clock-rotate-left', t('存档'), () => trigger('#option_select_chat'))}
+          {phoneChat && chatAction('fa-toolbox', t('工具箱'), () => { panelOpen.value = !panelOpen.value; })}
           {link(guideUrl(), 'fa-solid fa-book-open', t('红鸟工具箱使用说明'))}
           <div class="rbt-menu-caption">{['SillyTavern', version].filter(Boolean).join(' ')}</div>
           {link('https://docs.sillytavern.app/', 'fa-solid fa-circle-question', t('酒馆文档'))}
@@ -643,17 +667,7 @@ function NavBar() {
             </button>
           )}
         </div>
-        {/* 存档、人设、聊天工具箱（编辑角色 = 点头像和名字）。人设只放头像：手机上顶栏放不下名字，
-            和电脑状态栏里的人设是同一个入口（打开人设面板） */}
-        <div class="rbt-nav-actions">
-          {chatId && !open && (
-            <button type="button" class="rbt-icon-btn" title={t('「{name}」的所有存档：换一个、重命名、删除', { name })} aria-label={t('存档')} onClick={() => trigger('#option_select_chat')}>
-              <i class="fa-solid fa-clock-rotate-left" />
-            </button>
-          )}
-          {!home && !open && <PersonaButton />}
-          {!home && !open && <ToolboxButton />}
-        </div>
+        {!home && !open && <StatusBar phone />}
         <SwitchProgress />
       </header>
     );

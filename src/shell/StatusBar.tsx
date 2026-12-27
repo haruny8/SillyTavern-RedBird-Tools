@@ -26,6 +26,8 @@ interface ItemProps {
   title: string;
   warn?: string;
   badge?: string;
+  iconOnly?: boolean;
+  count?: number;
   drawer: DrawerKey;
   /** 正在换：图标换成转圈 */
   busy?: boolean;
@@ -33,19 +35,21 @@ interface ItemProps {
   onOpen?: () => void;
 }
 
-function Item({ kind, icon, img, text, title, warn, badge, drawer, busy, onOpen }: ItemProps) {
+function Item({ kind, icon, img, text, title, warn, badge, iconOnly, count, drawer, busy, onOpen }: ItemProps) {
   const active = openDrawers.value.includes(drawer);
   return (
     <button
       type="button"
       class={`rbt-stat rbt-stat-${kind} ${warn ? 'warn' : ''} ${active ? 'active' : ''}`}
       title={warn ? `${title}\n${warn}` : title}
+      aria-label={iconOnly ? title.split('\n', 1)[0] : undefined}
       aria-busy={busy || undefined}
       onClick={onOpen ?? (() => openDrawer(drawer))}
     >
       {busy ? <span class="rbt-spin rbt-stat-spin" role="status" aria-label={t('正在换')} />
         : img ? <img class="rbt-stat-img" src={img} alt="" /> : <i class={`fa-solid ${icon} fa-fw`} />}
-      <span class="rbt-stat-text">{text}</span>
+      {!iconOnly && <span class="rbt-stat-text">{text}</span>}
+      {count !== undefined && count > 0 && <span class="rbt-stat-count" aria-hidden="true">{count}</span>}
       {badge && <i class={`fa-solid ${badge} rbt-stat-badge`} />}
       {warn && <span class="rbt-stat-dot" />}
     </button>
@@ -60,7 +64,7 @@ const PERSONA_SOURCE: Record<string, { icon: string; label: string }> = {
 };
 
 /**
- * 顶栏（电脑上的状态栏、手机上的人设头像）点人设：点开是为了换人设或者改人设，
+ * 电脑顶栏的状态栏点人设：点开是为了换人设或者改人设，
  * 所以打开聊天工具箱「角色档案」，展开「用户人设」的选择框：点一个就换，最下面「编辑人设 ↗」打开人设页。
  */
 export function openPersonaPicker(): void {
@@ -86,7 +90,7 @@ export function personaStatus(): { name: string; avatar: string; source: string 
   return { name, avatar, source };
 }
 
-export function StatusBar() {
+export function StatusBar({ phone = false }: { phone?: boolean }) {
   void chatTick.value;
   void personaTick.value;
   void statusTick.value;
@@ -117,15 +121,15 @@ export function StatusBar() {
   const w = worldStatus();
 
   // 人设
-  const p = personaStatus();
-  const src = PERSONA_SOURCE[p.source];
+  const p = phone ? null : personaStatus();
+  const src = p ? PERSONA_SOURCE[p.source] : undefined;
 
   return (
-    <div class="rbt-statusbar" aria-label={t('当前的预设、模型、世界书和人设')}>
-      <Item kind="preset" drawer="preset" icon="fa-sliders" text={preset || t('无')} title={t('预设：{name}', { name: preset || t('（没有）') })} warn={presetWarn} busy={working.value.has('preset') && !api} />
-      <Item kind="model" drawer="api" icon="fa-plug" text={api ? t('正在连接 {api}', { api }) : shortModel} title={t('API：{api}\n模型：{model}', { api: conn.api, model: conn.model || t('（没选）') })} warn={modelWarn} busy={working.value.has('model') || !!api} />
-      <Item kind="world" drawer="worldinfo" icon="fa-book-atlas" text={w.count ? String(w.count) : t('无')} title={w.title} warn={w.warn} />
-      {p.avatar && (
+    <div class="rbt-statusbar" aria-label={phone ? undefined : t('当前的预设、模型、世界书和人设')}>
+      <Item kind="preset" drawer="preset" icon="fa-sliders" text={preset || t('无')} title={t('预设：{name}', { name: preset || t('（没有）') })} warn={presetWarn} busy={working.value.has('preset') && !api} iconOnly={phone} />
+      <Item kind="model" drawer="api" icon="fa-plug" text={api ? t('正在连接 {api}', { api }) : shortModel} title={t('API：{api}\n模型：{model}', { api: conn.api, model: conn.model || t('（没选）') })} warn={modelWarn} busy={working.value.has('model') || !!api} iconOnly={phone} />
+      <Item kind="world" drawer="worldinfo" icon="fa-book-atlas" text={w.count ? String(w.count) : t('无')} title={w.title} warn={w.warn} iconOnly={phone} count={phone ? w.count : undefined} />
+      {p?.avatar && (
         <Item
           kind="persona" drawer="persona"
           onOpen={openPersonaPicker}

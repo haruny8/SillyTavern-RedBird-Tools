@@ -294,6 +294,12 @@ body.rbt-shell #top-settings-holder #rm_api_block {
 body.rbt-shell #top-settings-holder #left-nav-panel {
   --rbt-sheet-w: min(760px, calc(100dvw - 64px));
 }
+/* World Info is a dense editor: give it nearly the full desktop viewport. */
+@media (min-width: 1001px) {
+  body.rbt-shell #top-settings-holder #WorldInfo {
+    --rbt-sheet-w: min(1600px, calc(100dvw - 48px));
+  }
+}
 /* 面板变成 overlay 后"钉住"就没有意义了，隐藏酒馆的钉住按钮 */
 body.rbt-shell #lm_button_panel_pin_div,
 body.rbt-shell #rm_button_panel_pin_div,
@@ -411,6 +417,21 @@ button.rbt-ver.new:hover { background: color-mix(in srgb, var(--rbd-text1) 12%, 
 .rbt-gbtn.active { background: var(--rbd-accent-soft); color: color-mix(in srgb, var(--rbd-accent) 40%, var(--rbd-text1)); }
 .rbt-gbtn.compact { flex-direction: row; gap: 6px; padding: var(--rbd-s-1) var(--rbd-s-3); font-size: 13px; }
 .rbt-gbtn.compact i { font-size: 13px; }
+.rbt-toast-tome-count {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 2px);
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
+  border-radius: 999px;
+  background: var(--rbd-accent);
+  color: var(--rbd-bg1);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
 
 /* 工具区和聊天列表之间一条细线分组 */
 .rbt-left-actions { display: flex; flex-direction: column; gap: 10px; margin: 0 12px; padding: 12px 0 8px; border-top: 1px solid var(--rbd-hairline); flex-shrink: 0; }
@@ -1179,11 +1200,18 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
   }
   .rbt-nav-who > i { flex: none; font-size: 10px; color: var(--rbd-text3); }
   .rbt-nav-phone .rbt-nav-avatar { display: block; width: 28px; height: 28px; }
-  .rbt-nav-phone .rbt-nav-name { max-width: none; flex-shrink: 1; min-width: 0; font-size: 16px; }
-  .rbt-nav-phone .rbt-nav-actions .rbt-gbtn.compact { width: 40px; height: 40px; padding: 0; justify-content: center; }
-  .rbt-nav-phone .rbt-nav-actions .rbt-gbtn.compact i { font-size: 17px; }
-  .rbt-nav-phone .rbt-nav-actions .rbt-gbtn > span:not(.rbt-dot) { display: none; }
-  .rbt-nav-phone .rbt-dot { top: 6px; right: 6px; }
+  .rbt-nav-phone .rbt-nav-name { max-width: none; flex-shrink: 1; min-width: 0; font-size: 14px; }
+  .rbt-nav-phone .rbt-statusbar { flex-shrink: 0; gap: 4px; }
+  :where(.rbt-nav-phone) .rbt-stat { background: var(--rbd-bg2); }
+  .rbt-nav-phone .rbt-stat {
+    min-width: 36px; height: 36px; padding: 0 4px; gap: 2px; justify-content: center; flex: none;
+  }
+  .rbt-nav-phone .rbt-stat > i:first-child { font-size: 12px; }
+  .rbt-nav-phone .rbt-stat-count {
+    min-width: 13px; padding: 0 2px; box-sizing: border-box; border-radius: 999px;
+    background: transparent; color: var(--rbd-text1); font-size: 10px; font-weight: 700;
+    line-height: 13px; text-align: center;
+  }
 
   /* ---- 酒馆的面板：全屏 ---- */
   body.rbt-shell #top-settings-holder #left-nav-panel,
@@ -1283,8 +1311,6 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
   body.rbt-shell #chat { --avatar-base-width: 32px; --avatar-base-height: 32px; }
   html.rbt-look body.rbt-shell #chat .mes { padding: var(--rbd-s-3) var(--rbd-s-3) var(--rbd-s-2); }
 
-  /* ---- 状态：手机上不显示状态栏 ---- */
-  .rbt-statusbar { display: none; }
 }
 
 /* =================================================== 和别人的美化冲突时：骨架以三栏界面为准 ===
@@ -1769,10 +1795,14 @@ body.rbt-shell.rbt-compact.rbt-mes-layout .rbt-mes-swipes .swipe_left[hidden] { 
    图标缩到 18px，可以点的范围保持 40×40（不改 display：酒馆用它切换发送 / 停止）。 */
 /* 两个图标挨得近一点：每个按钮 34 宽（够手指点），按钮之间不再留空 */
 body.rbt-shell #send_form :is(#leftSendForm, #rightSendForm) > div {
-  box-sizing: border-box; width: 34px; height: 40px; min-width: 34px; margin: 0;
-  font-size: 18px; justify-content: center; align-items: center;
+  box-sizing: border-box; width: 34px; min-width: 28px; margin: 0;
+  font-size: var(--rbt-composer-icon-size, 18px); justify-content: center; align-items: center;
 }
-body.rbt-shell #send_form :is(#leftSendForm, #rightSendForm) > div::before { font-size: 18px; }
+body.rbt-shell #send_form :is(#leftSendForm, #rightSendForm) > div::before { font-size: var(--rbt-composer-icon-size, 18px); }
+@media (max-width: 1000px) {
+  body.rbt-shell #send_form { --rbt-composer-icon-size: 15px; }
+  body.rbt-shell #leftSendForm #quickPersonaImg { scale: 0.8; }
+}
 /* 名字下面一行写时间（手机上一行放不下名字加完整日期） */
 /* 名字（隐藏消息时后面有个小幽灵）一行；时间、楼层、计时、token 数是一类，在名字下面一行，灰色小字 */
 body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .ch_name .alignItemsBaseline { flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; }
@@ -2018,7 +2048,6 @@ body.rbt-shell #chat .mes[is_user="true"] .avatar { cursor: pointer; }
   border-radius: 9px; background: var(--rbd-badge); color: var(--rbd-on-badge); font-size: 11px; font-weight: 700; line-height: 1;
 }
 body.rbt-shell .rbt-nav-actions .rbt-gbtn > span.rbt-tb-count { display: inline-grid; }
-.rbt-nav-phone .rbt-tb-count { top: 2px; right: 0; }
 
 /* 背景面板：手机上每行 3 张（酒馆给手机的默认也是 3）。
    面板里的「−」「+」会把列数存成电脑、手机共用的一个设置，在电脑上调成 5 张，手机上每张就小得没法选。
@@ -2027,9 +2056,6 @@ body.rbt-shell.rbt-compact.rbt-tidy-backgrounds #Backgrounds :is(#bg_menu_conten
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
 }
 body.rbt-shell.rbt-compact.rbt-tidy-backgrounds #Backgrounds :is(#bg_thumb_zoom_in, #bg_thumb_zoom_out) { display: none !important; }
-/* 手机顶栏的人设头像：和图标按钮一样大，圆形 */
-/* 头像是一整块实心圆，看起来比同样大的线条图标重：比旁边的图标（17px）只大一点 */
-.rbt-nav-persona img { width: 22px; height: 22px; margin: 0 auto; border-radius: 50%; object-fit: cover; display: block; } /* 居中：图片是块元素，不会跟着按钮的文字居中，以前偏左 3px */
 
 /* 看不见的固定元素，顶栏变色时换一个，让 iPhone 重新取状态栏颜色（见 statusBar.ts） */
 .rbt-edge-kick { position: fixed; top: 0; left: 0; width: 0; height: 0; pointer-events: none; }
