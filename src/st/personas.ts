@@ -265,8 +265,10 @@ export async function deletePersonas(ids: string[], onUndo: () => void, onStart?
       const pic = await fetch(`User Avatars/${encodeURIComponent(id)}`, { cache: 'no-cache' });
       if (!pic.ok && pic.status !== 404) throw new Error(String(pic.status));
       const image = pic.ok ? await pic.blob() : null;
-      const r = await fetch('/api/avatars/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar: id }) });
-      if (!r.ok) throw new Error(String(r.status));
+      if (pic.ok) {
+        const r = await fetch('/api/avatars/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar: id }) });
+        if (!r.ok) throw new Error(String(r.status));
+      }
       done.push({ id, name, image, desc: p.persona_descriptions?.[id] ? structuredClone(p.persona_descriptions[id]) : null });
       delete p.personas[id];
       delete p.persona_descriptions?.[id];

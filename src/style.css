@@ -497,7 +497,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 
 /* 输入框和正文同一字号，不要比周围大一圈 */
 .rbt-panel .text_pole, .rbt-scope .text_pole,
-.rbt-panel select, .rbt-scope select { font-size: 13px !important; min-height: 32px; padding: var(--rbd-s-1) var(--rbd-s-2) !important; }
+.rbt-panel select, .rbt-scope select { font-size: 13px !important; min-height: 400px; padding: var(--rbd-s-1) var(--rbd-s-2) !important; }
 /* 手机上所有能打字、能选的框都是 16px：小于 16px，iPhone 点进去会自动放大页面 */
 @media (max-width: 1000px) {
   :is(.rbt-panel, .rbt-scope) :is(.text_pole, select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])) { font-size: 16px !important; }

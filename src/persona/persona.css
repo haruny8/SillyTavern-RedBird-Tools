@@ -157,7 +157,11 @@ button.rbt-pe-back > i { font-size: 14px; }
 
 /* 电脑：列表自己滚（高度跟着面板，管理条贴着底），点下面的人设时右边一直在眼前；搜索和新建留在顶上 */
 @media (min-width: 1001px) {
-  .rbt-pe-side > .rbt-pe-list { max-height: calc(min(90dvh, 1040px) - 77px - 16px); padding-bottom: 0; overflow-y: auto; scrollbar-width: thin; }
+  .rbt-pe-side > .rbt-pe-list { max-height: calc(min(90dvh, 1040px) - 77px - 16px); padding-bottom: 0; overflow-y: auto; }
+  .rbt-pe-side > .rbt-pe-list::-webkit-scrollbar { width: 8px; }
+  .rbt-pe-side > .rbt-pe-list::-webkit-scrollbar-track { background: transparent; }
+  .rbt-pe-side > .rbt-pe-list::-webkit-scrollbar-thumb:vertical { background-color: var(--customScrollbarColor); background-clip: content-box; border: 2px solid transparent; min-height: 40px; opacity: 0.6; transition: all 0.3s ease; }
+  .rbt-pe-side > .rbt-pe-list::-webkit-scrollbar-thumb:vertical:hover { opacity: 0.8; }
   .rbt-pe-list > * { flex: none; }
 }
 /* 群组没有头像，用图标；✕ 在手机上放大到好点的大小 */
