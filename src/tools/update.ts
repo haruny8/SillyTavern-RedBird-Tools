@@ -10,8 +10,8 @@ import { updateResult } from '../core/updateResult';
 import { compareVersion } from '../core/version';
 import { APP_NAME, confirmText, ctx, escHtml, loaded, stModule, toast, settings } from '../st/st';
 
-const REMOTE = 'https://raw.githubusercontent.com/RebBirdTD/SillyTavern-RedBird-Tools/main/manifest.json';
-const REPO = 'https://github.com/RebBirdTD/SillyTavern-RedBird-Tools';
+const REMOTE = 'https://raw.githubusercontent.com/haruny8/SillyTavern-RedBird-Tools/main/manifest.json';
+const REPO = 'https://github.com/haruny8/SillyTavern-RedBird-Tools';
 const DAY_KEY = 'rbt-update-checked';
 const SKIP_KEY = 'rbt-update-skip';
 
