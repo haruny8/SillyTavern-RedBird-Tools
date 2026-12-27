@@ -9,7 +9,7 @@ import { ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../co
 import { t } from '../../i18n/i18n';
 import { bgImage, bgMaskNow, cssImage } from '../../look/bgShade';
 import { currentChatBg, globalBg, loadGlobalBg } from '../../look/chatBg';
-import { ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, lookShown, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
+import { ACCENTS, accentColor, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, lookShown, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setAccentColor, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
 import { openDrawer, openDrawerAt } from '../../shell/drawers';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, shellOn } from '../../shell/Shell';
@@ -238,10 +238,15 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
           {!open && <small>{look ? t('颜色、背景图、字号、头像') : t('字号、头像')}</small>}
         </button>
         {open && <>
+          <LookRow k={t('强调色')}>
+            <div class="rbt-look-dots">
+              {look && ACCENTS.map((a) => <Dot key={a.id} c={a.color} label={a.label} on={accentColor() === a.color} onClick={() => setAccent(a.id)} />)}
+              <label class="rbt-accent-dot rbt-dot-any on" title={t('强调色')} style={{ '--c': accentColor() }}>
+                <input type="color" value={accentColor()} aria-label={t('强调色')} onInput={(e) => setAccentColor((e.currentTarget as HTMLInputElement).value)} />
+              </label>
+            </div>
+          </LookRow>
           {look ? <>
-            <LookRow k={t('强调色')}>
-              <div class="rbt-look-dots">{ACCENTS.map((a) => <Dot key={a.id} c={a.color} label={a.label} on={accentId.value === a.id} onClick={() => setAccent(a.id)} />)}</div>
-            </LookRow>
             <LookRow k={t('对白颜色')}>
               <div class="rbt-look-dots">
                 <button type="button" class={`rbt-accent-dot rbt-quote-none ${quoteId.value ? '' : 'on'}`} title={t('不上色')} aria-label={t('不上色')} aria-pressed={!quoteId.value} onClick={() => setQuoteColor(null)} />

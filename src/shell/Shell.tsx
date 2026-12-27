@@ -63,7 +63,7 @@ function bumpPersona(): void {
 
 const COLLAPSE_KEY = 'rbt-shell-left-collapsed';
 /** 酒馆自带的全局入口，都写名字（教程里按名字找）。和工具箱自己的「全局工具箱」分开放。 */
-const ST_KEYS: DrawerKey[] = ['preset', 'extensions', 'api', 'persona', 'settings', 'backgrounds', 'formatting'];
+const ST_KEYS: DrawerKey[] = ['preset', 'api', 'settings', 'extensions', 'backgrounds', 'persona', 'formatting'];
 
 /** Whether the API is connected (ST's online_status). */
 export const apiOnline = signal(true);
@@ -218,10 +218,10 @@ function setGridOpen(v: boolean): void {
 function GlobalsGrid() {
   const st = (k: DrawerKey) => <DrawerButton key={k} k={k} title={k === 'api' && !apiOnline.value ? t('API 没连上') : undefined} dot={k === 'api' && !apiOnline.value ? t('API 没连上') : undefined} />;
   const items = [
-    ...ST_KEYS.slice(0, 4).map(st),
+    ...ST_KEYS.slice(0, 5).map(st),
     // 世界书也放进这一格（手机上没有状态栏，原来只能从「当前角色」那块进）
     <WorldButton key="worldinfo" grid />,
-    ...ST_KEYS.slice(4).map(st),
+    ...ST_KEYS.slice(5).map(st),
     ...extDrawers.value.map((x) => <ExtButton key={x.id} x={x} />),
   ];
   const overflow = items.length > GRID_SLOTS;

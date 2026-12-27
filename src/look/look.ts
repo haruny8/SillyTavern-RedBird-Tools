@@ -42,10 +42,13 @@ let switching = false;
 /** Bumped when the ST theme in use changes, so views re-read it. */
 export const themeTick = signal(0);
 export const accentId = signal('blue');
+const customAccent = signal<string | null>(null);
 /** 对白颜色（core/quote.ts 的 id），null = 不上色。 */
 export const quoteId = signal<string | null>(null);
 
 export function accentColor(id = accentId.value): string {
+  const custom = customAccent.value ?? settings().accentCustom;
+  if (/^#[\da-f]{6}$/i.test(custom ?? '')) return custom!;
   return (ACCENTS.find((a) => a.id === id) ?? ACCENTS[0]).color;
 }
 
@@ -53,6 +56,7 @@ export function applyLook(): void {
   const s = settings();
   lookOn.value = !!s.look;
   accentId.value = s.accent ?? 'blue';
+  customAccent.value = /^#[\da-f]{6}$/i.test(s.accentCustom ?? '') ? s.accentCustom!.toLowerCase() : null;
   lookId.value = LOOKS.some((l) => l.id === s.lookId) ? s.lookId! : 'dark';
   // 这张卡专用红鸟自带美化的某一套：页面上用它，设置里的 lookId 不动
   const ov = lookOverride.value;
@@ -326,6 +330,14 @@ export function setQuoteColor(id: string | null): void {
 
 export function setAccent(id: string): void {
   settings().accent = id;
+  delete settings().accentCustom;
+  saveSettings();
+  applyLook();
+}
+
+export function setAccentColor(color: string): void {
+  if (!/^#[\da-f]{6}$/i.test(color)) return;
+  settings().accentCustom = color.toLowerCase();
   saveSettings();
   applyLook();
 }

@@ -312,6 +312,8 @@ export interface RbtSettings {
   /** RedBird 美化 (look.css) on/off, and its accent colour id. */
   look: boolean;
   accent?: string;
+  /** Custom global accent color, applied even when a third-party theme is selected. */
+  accentCustom?: string;
   /** Which built-in look: dark / light / warm. */
   lookId?: string;
   /** 开红鸟美化时把酒馆的「自定义 CSS」开关关掉了：关红鸟美化、换成别的美化时要打开 */
