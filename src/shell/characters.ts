@@ -3,7 +3,7 @@
  * 浏览/切换角色是"导航"，放在左栏；编辑角色是专注任务，用 overlay 打开酒馆原来的编辑页。
  */
 import { matchSearch } from '../core/text';
-import { addedTime } from '../core/time';
+import { addedTime, chatAge, formatChatTimestamp } from '../core/time';
 import { saveFiles } from '../st/saveFile';
 import { t, uiLang } from '../i18n/i18n';
 import { signal } from '@preact/signals';
@@ -56,6 +56,30 @@ export function lastChatText(at: number, now = Date.now()): string {
   if (days < 7) return t('{n} 天前聊过', { n: days });
   const d = new Date(at);
   return d.getFullYear() === new Date(now).getFullYear() ? t('{m} 月 {d} 日聊过', { m: d.getMonth() + 1, d: d.getDate() }) : t('{y} 年 {m} 月聊过', { y: d.getFullYear(), m: d.getMonth() + 1 });
+}
+
+export function lastChatRelativeText(at: number, now = Date.now()): string {
+  const age = chatAge(at, now);
+  if (!age) return t('还没聊过');
+  if (age.unit === 'now') return t('刚刚');
+  const labels = { hour: '{n} 小时前', day: '{n} 天前', month: '{n} 个月前', year: '{n} 年前' } as const;
+  return t(labels[age.unit], { n: age.amount });
+}
+
+export function lastChatDetailText(at: number, now = Date.now()): string {
+  return at ? `${lastChatRelativeText(at, now)}, ${formatChatTimestamp(at)}` : lastChatRelativeText(at, now);
+}
+
+export function lastChatCompactText(at: number, now = Date.now()): string {
+  const age = chatAge(at, now);
+  if (!age) return '';
+  if (age.unit === 'now' || age.unit === 'hour') return t('今天');
+  if (age.unit === 'day' && age.amount < 7) return uiLang() === 'en' ? `${age.amount}d` : `${age.amount}天`;
+  const date = new Date(at);
+  if (date.getFullYear() === new Date(now).getFullYear()) {
+    return new Intl.DateTimeFormat(uiLang() === 'en' ? 'en-US' : 'zh-CN', { month: 'short' }).format(date);
+  }
+  return String(date.getFullYear());
 }
 
 export type CharSort = 'recent' | 'name' | 'added' | 'chats';

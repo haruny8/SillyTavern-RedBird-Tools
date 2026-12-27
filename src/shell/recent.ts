@@ -8,8 +8,11 @@ import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { askText, canSwitchChat, confirmText, ctx, currentCharacter, openGroup, stModule, toast, type Any } from '../st/st';
 import { cleanChatName } from '../core/chatName';
+import { cleanPreview, cleanStoryPreview } from '../core/chatPreview';
 import { opening } from '../tools/env/autoapply';
 import { chatReads } from '../st/chatGuard';
+
+export { cleanPreview, cleanStoryPreview };
 
 export interface RecentChat {
   key: string;
@@ -21,6 +24,8 @@ export interface RecentChat {
   name: string;
   thumb: string;
   preview: string;
+  /** Story text after any structured timeline/state preamble; used only by the home gallery. */
+  storyPreview: string;
   time: number;
   pinned: boolean;
   messages: number;
@@ -58,20 +63,6 @@ export function togglePinnedChat(r: RecentChat): void {
 }
 
 const byPinThenTime = (a: RecentChat, b: RecentChat) => Number(b.pinned) - Number(a.pinned) || b.time - a.time;
-
-/** Strip markup so the preview is the actual last line of story text. */
-export function cleanPreview(text: string): string {
-  const t = String(text ?? '')
-    .replace(/<(thinking|think|reasoning|status_[a-z_]*|UpdateVariable|StatusPlaceHolderImpl)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<[^>]{1,200}>/g, ' ')
-    .replace(/^:::.*$/gm, ' ')
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/[*_#>`~|]+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return t.length > 120 ? `${t.slice(0, 120)}…` : t;
-}
-
 
 let running = false;
 let again = false;
@@ -129,6 +120,7 @@ async function fetchRecentChats(): Promise<void> {
         name: character?.name ?? group?.name ?? '',
         thumb: character ? c.getThumbnailUrl('avatar', character.avatar) : 'img/five.png',
         preview: cleanPreview(r.mes ?? ''),
+        storyPreview: cleanStoryPreview(r.mes ?? ''),
         time: parseTime(r.last_mes),
         pinned: pinKey(r) in pins,
         messages: Number(r.chat_items ?? 0),
@@ -170,7 +162,7 @@ function patchCurrentRow(): void {
   if (i < 0) { refreshRecentSoon(1500); return; }
   const chat: Any[] = ctx().chat ?? [];
   const last = [...chat].reverse().find((m) => !m?.is_system);
-  const row: RecentChat = { ...list[i], preview: cleanPreview(last?.mes ?? ''), time: Date.now(), messages: chat.length };
+  const row: RecentChat = { ...list[i], preview: cleanPreview(last?.mes ?? ''), storyPreview: cleanStoryPreview(last?.mes ?? ''), time: Date.now(), messages: chat.length };
   const rest = list.filter((_, j) => j !== i);
   const out = [row, ...rest];
   out.sort(byPinThenTime);

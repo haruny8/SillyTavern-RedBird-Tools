@@ -757,9 +757,7 @@ body.rbt-shell #qr--popout { z-index: 41; }
 .rbt-gtool:hover { background: var(--rbd-fill-hover); }
 .rbt-gtool.active { background: var(--rbd-bg2-hover); box-shadow: inset 0 0 0 1px var(--rbd-text3); }
 
-/* =================================================== 首页：角色画廊 ===
-   图片是视觉中心：竖版大卡片、立绘铺满；底部用图片自己的颜色渐变 + 模糊托住名字。
-   层级只靠图片、底色和字重，没有边框和阴影。 */
+/* =================================================== 首页：角色画廊 === */
 body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 
 .rbt-home-gallery {
@@ -772,15 +770,26 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
   overflow-y: auto;
   padding: var(--rbd-s-6) var(--rbd-inset) var(--rbd-s-6);
   box-sizing: border-box;
-  background: var(--rbd-canvas);
+  background: transparent;
   color: var(--SmartThemeBodyColor);
+  isolation: isolate;
 }
+.rbt-home-bg-layer { position: fixed; top: var(--rbt-nav-h); left: var(--rbt-L); z-index: 0; width: var(--rbt-chat-w); height: calc(100dvh - var(--rbt-nav-h)); overflow: hidden; pointer-events: none; }
+.rbt-home-bg-layer::before {
+  content: ''; position: absolute; inset: 0; background-color: transparent;
+  background-image: linear-gradient(rgb(0 0 0 / var(--home-dim)), rgb(0 0 0 / var(--home-dim)));
+  background-position: center; background-size: cover; filter: blur(var(--home-blur)); transform: scale(1.04);
+}
+.rbt-home-gallery[data-home-bg="theme"] .rbt-home-bg-layer::before { backdrop-filter: blur(var(--home-blur)); -webkit-backdrop-filter: blur(var(--home-blur)); }
+.rbt-home-gallery[data-home-bg="solid"] .rbt-home-bg-layer::before { background-color: var(--home-solid); }
+.rbt-home-gallery[data-home-bg="image"] .rbt-home-bg-layer::before { background-image: linear-gradient(rgb(0 0 0 / var(--home-dim)), rgb(0 0 0 / var(--home-dim))), var(--home-image); }
+.rbt-home-inner { position: relative; z-index: 1; margin-top: calc(-1 * var(--rbd-s-6)); padding-top: var(--rbd-s-6); }
 
 .rbt-home-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: var(--rbd-s-4); }
-.rbt-home-head h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+.rbt-home-head h1 { margin: 0; padding: 0; border: 0; background: none; color: var(--rbd-text1); text-shadow: none; font-size: 26px; font-weight: 700; letter-spacing: 0; line-height: 1.2; }
 .rbt-home-head h1 small { margin-left: 6px; font-size: 15px; font-weight: 500; color: var(--rbd-text3); }
 .rbt-home-search { width: 260px; }
-.rbt-home-actions { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.rbt-home-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
 .rbt-home-btn {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 14px; border: 0; border-radius: var(--rbd-r-s); /* 和工具箱的按钮一样：方圆角、实心灰底 */
@@ -829,6 +838,20 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-home-btn.primary:hover { filter: brightness(1.08); }
 /* 「＋ 新建」和它的菜单 */
 .rbt-home-new { position: relative; }
+.rbt-home-bg-settings { position: relative; }
+.rbt-home-bg-popover {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; display: grid; gap: 12px; width: min(270px, calc(100vw - 32px)); padding: 12px;
+  box-sizing: border-box; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-m); background: var(--rbd-menu); box-shadow: var(--rbd-shadow-menu); color: var(--rbd-text1);
+}
+.rbt-home-bg-popover > label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; font-size: 12px; }
+.rbt-home-bg-popover > label select { grid-column: 1 / -1; min-width: 0; height: 34px; padding: 0 9px; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-s); background: var(--rbd-bg2); color: var(--rbd-text1); font: inherit; }
+.rbt-home-bg-popover > label input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--rbd-accent); }
+.rbt-home-bg-popover > label input[type="color"] { width: 42px; height: 30px; padding: 2px; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-s); background: var(--rbd-bg2); }
+.rbt-home-card-color { display: flex; align-items: center; gap: 6px; }
+.rbt-home-card-color button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-s); background: var(--rbd-bg2); color: var(--rbd-text2); cursor: pointer; }
+.rbt-home-bg-file { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rbt-home-bg-file small { flex-basis: 100%; color: var(--rbd-bad); }
+.rbt-home-bg-clear { width: 32px; height: 32px; border: 0; border-radius: var(--rbd-r-s); background: var(--rbd-bg2); color: var(--rbd-text2); cursor: pointer; }
 .rbt-home-new-chev { font-size: 9px !important; opacity: 0.6 !important; margin-left: 2px; }
 .rbt-home-newmenu {
   position: absolute; top: calc(100% + 6px); right: 0; z-index: 30;
@@ -885,184 +908,150 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 /* ---- 卡片 ---- */
 .rbt-home-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
-  gap: var(--rbd-s-5) var(--rbd-s-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr));
+  align-items: stretch;
+  gap: 16px;
 }
 .rbt-hcard {
-  --tint: hsl(225 12% 16%);
   position: relative;
-  aspect-ratio: 2 / 3;
-  border-radius: var(--rbd-r-xl);
-  overflow: hidden;
-  background: var(--tint);
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  border: 1px solid color-mix(in srgb, var(--rbd-text1) 15%, transparent);
+  border-radius: var(--rbd-r-l);
+  overflow: visible;
+  background: color-mix(in srgb, var(--home-card-color) var(--home-card-opacity), transparent);
+  box-shadow: var(--rbd-shadow-menu);
   isolation: isolate;
-  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
-.rbt-hcard:hover { transform: translateY(-4px) scale(1.015); }
+.rbt-hcard:hover { border-color: color-mix(in srgb, var(--rbd-accent) 48%, var(--rbd-hairline)); box-shadow: var(--rbd-shadow-menu); }
+.rbt-hcard.menu-open { z-index: 6; }
 .rbt-hcard-hit {
-  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer;
+  display: flex; min-width: 0; flex: 1; flex-direction: column; padding: 0; border: 0; border-radius: inherit; overflow: hidden; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
-.rbt-hcard-hit:focus-visible { outline: 2px solid var(--rbd-accent); outline-offset: -2px; border-radius: var(--rbd-r-xl); }
+.rbt-hcard-hit:focus-visible { outline: 2px solid var(--rbd-accent); outline-offset: -3px; border-radius: inherit; }
+.rbt-hcard-visual { position: relative; display: block; width: 100%; aspect-ratio: 0.86 / 1; overflow: hidden; border-radius: calc(var(--rbd-r-l) - 1px) calc(var(--rbd-r-l) - 1px) 0 0; background: var(--rbd-bg3); }
 .rbt-hcard-img {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: 50% 18%;
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; transition: transform 0.35s ease;
 }
-.rbt-hcard:hover .rbt-hcard-img { transform: scale(1.04); }
-/* 底部：先模糊，再叠图片自己的颜色，渐渐托出名字 */
-.rbt-hcard-shade {
-  position: absolute; inset: 0;
-  -webkit-backdrop-filter: blur(22px) saturate(1.2);
-  backdrop-filter: blur(22px) saturate(1.2);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 48%, #000 76%);
-  mask-image: linear-gradient(to bottom, transparent 48%, #000 76%);
-  background: linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--tint) 70%, transparent) 70%, var(--tint) 100%);
-}
-.rbt-hcard-text {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 0 16px 20px;
-  color: var(--rbd-img-text);
-}
-.rbt-hcard-name {
-  font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  text-wrap: balance;
-}
-.rbt-hcard-meta {
-  max-width: 100%; font-size: 12px; color: color-mix(in srgb, var(--rbd-img-text) 72%, transparent);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-/* 名字上面：毛玻璃小标签（问题提醒、群组） */
-.rbt-hcard-pill {
-  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin-bottom: 4px;
-  padding: 5px 11px 5px 9px; border-radius: 999px;
-  background: color-mix(in srgb, var(--rbd-img-ink) 42%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
-  color: var(--rbd-img-text); font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-/* 名字下面：标签是一行字，用「 · 」隔开，放不下在末尾写「…」。手机卡片窄，做成小块的话长标签会被截得认不出 */
-.rbt-hcard-tags {
-  max-width: 100%; font-size: 12px; color: color-mix(in srgb, var(--rbd-img-text) 88%, transparent); text-shadow: 0 1px 2px color-mix(in srgb, var(--rbd-img-ink) 45%, transparent);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.rbt-hcard-tag + .rbt-hcard-tag::before { content: ' · '; }
-.rbt-hcard-tag.more { display: none; }
-.rbt-home-grid:not(.list) .rbt-hcard-meta.time { display: none; }
-.rbt-home-grid.list .rbt-hcard-meta.added { display: none; }
-.rbt-home-grid:not(.list) .rbt-hcard-pill.warn { --rbd-warn: var(--rbd-badge); }
-.rbt-hcard-pill.warn > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--rbd-warn); }
-.rbt-hcard-pill > i.fa-solid { font-size: 11px; opacity: 0.9; }
-/* 右上角：收藏标记；悬停时换成收藏 / 编辑按钮 */
+.rbt-hcard:hover .rbt-hcard-img { transform: scale(1.025); }
+.rbt-hcard-content { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 8px; padding: 12px 12px 8px; }
+.rbt-hcard-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; overflow: hidden; color: var(--rbd-text1); font-size: 15px; font-weight: 700; line-height: 1.3; }
+.rbt-hcard-title-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-hcard-last-chat { flex: none; color: var(--rbd-text3); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.rbt-hcard-compact-time { display: none; flex: none; color: var(--rbd-text3); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.rbt-hcard-chatname { min-width: 0; overflow: hidden; color: var(--rbd-text3); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-hcard-namefav { margin-right: 6px; color: var(--rbd-accent); font-size: 12px; }
+.rbt-hcard-aux { margin-left: 7px; color: var(--rbd-text3); font-size: 11px; font-weight: 500; }
+.rbt-hcard-preview { display: -webkit-box; min-width: 0; overflow: hidden; color: color-mix(in srgb, var(--rbd-text1) 82%, var(--rbd-bg1)); font-size: 12px; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.rbt-hcard-count { margin-top: auto; color: color-mix(in srgb, var(--rbd-text1) 68%, var(--rbd-bg1)); font-size: 11px; }
+.rbt-hcard-warning { position: absolute; top: 8px; left: 8px; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--rbd-bad); color: white; font-size: 11px; }
+.rbt-hcard-chatmeta { display: flex; min-width: 0; gap: 12px; color: color-mix(in srgb, var(--rbd-text1) 68%, var(--rbd-bg1)); font-size: 11px; }
+.rbt-hcard-chatmeta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-hcard-chatmeta > span:first-child { flex: 1; }
 
 .rbt-hcard-acts {
-  position: absolute; top: 12px; right: 12px; z-index: 2;
-  display: flex; gap: 6px;
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 48px; padding: 0 12px 12px;
 }
+.rbt-hcard-count { margin-right: auto; }
+.rbt-hcard-continue { min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--rbd-r-m); background: var(--rbd-accent); color: var(--rbd-on-accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.rbt-hcard-continue:hover { background: var(--rbd-accent-hover); }
 .rbt-hcard-act {
-  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
-  border: 0; border-radius: 50%;
-  background: color-mix(in srgb, var(--rbd-img-ink) 50%, transparent);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  color: var(--rbd-img-text); font-size: 12px; cursor: pointer;
+  display: grid; place-items: center; width: 34px; height: 34px; margin-left: auto; padding: 0;
+  border: 0; border-radius: var(--rbd-r-s); background: var(--rbd-bg3); color: var(--rbd-text2); font-size: 13px; cursor: pointer;
 }
-.rbt-hcard-act:hover { background: color-mix(in srgb, var(--rbd-img-ink) 72%, transparent); }
-.rbt-hcard-act.on { color: var(--rbd-img-star); }
-/* 「⋯」菜单：贴在按钮下面，毛玻璃，和右上角按钮同一个语言 */
+.rbt-hcard-act:hover { background: var(--rbd-bg2-hover); color: var(--rbd-text1); }
+.rbt-hcard-overlay-more { position: absolute; top: 12px; right: 12px; z-index: 2; opacity: 0; transition: opacity 0.15s ease; }
+.rbt-hcard:hover .rbt-hcard-overlay-more, .rbt-hcard:focus-within .rbt-hcard-overlay-more, .rbt-hcard.menu-open .rbt-hcard-overlay-more { opacity: 1; }
+.rbt-hcard-grid-more { display: none; }
+/* 卡片的「⋯」菜单 */
 .rbt-hcard-menu {
   position: absolute; top: 48px; right: 12px; z-index: 3;
   display: flex; flex-direction: column; min-width: 140px; padding: var(--rbd-s-1);
-  border-radius: var(--rbd-r-m);
-  background: color-mix(in srgb, var(--rbd-img-ink) 82%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
+  border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-m);
+  background: var(--rbd-menu); box-shadow: var(--rbd-shadow-menu);
 }
 .rbt-hcard-menu button {
   display: flex; align-items: center; gap: var(--rbd-s-2); height: 32px; padding: 0 var(--rbd-s-2);
-  border: 0; border-radius: var(--rbd-r-s); background: none; color: var(--rbd-img-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+  border: 0; border-radius: var(--rbd-r-s); background: none; color: var(--rbd-text1); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
 }
-.rbt-hcard-menu button:hover { background: color-mix(in srgb, var(--rbd-img-text) 12%, transparent); }
+.rbt-hcard-menu button:hover { background: var(--rbd-bg2-hover); }
 .rbt-hcard-menu button i { font-size: 12px; opacity: 0.8; }
-.rbt-hcard-menu button.danger { color: var(--rbd-img-bad); }
-/* 管理模式：卡片不再浮起，点一下是选择；左上角一个圆形勾选 */
-.rbt-hcard.managing:hover { transform: none; }
+.rbt-hcard-menu button.danger { color: var(--rbd-bad); }
+/* 管理模式：点击卡片可切换选中状态，圆形勾选显示在缩略图上 */
 .rbt-hcard.managing:hover .rbt-hcard-img { transform: none; }
 .rbt-hcard.selected { box-shadow: 0 0 0 3px var(--rbd-accent); }
 .rbt-hcard.managing:not(.selected) .rbt-hcard-img { filter: brightness(0.82); }
 .rbt-hcard.disabled { opacity: 0.4; }
 .rbt-hcard.disabled .rbt-hcard-hit { cursor: default; }
 .rbt-hcard-check {
-  position: absolute; top: 12px; left: 12px; z-index: 2; pointer-events: none;
+  position: absolute; top: 10px; left: 10px; z-index: 2; pointer-events: none;
   display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--rbd-img-text) 85%, transparent);
-  background: color-mix(in srgb, var(--rbd-img-ink) 35%, transparent);
-  color: var(--rbd-img-text); font-size: 12px;
+  border: 2px solid var(--rbd-text1); background: var(--rbd-bg1); color: var(--rbd-text1); font-size: 12px;
 }
 .rbt-hcard.selected .rbt-hcard-check { border-color: var(--rbd-accent); background: var(--rbd-accent); }
-/* ---- 列表：一行一张卡，放认卡用的信息（和酒馆角色列表一样：版本号或作者、作者简介、带颜色的标签），一屏看到更多，找卡快。
-   和大图是同一个卡片，只换样式（Home.tsx 的「显示」）。大图里不显示版本号和简介；列表里不显示同名卡的添加日期 ---- */
-.rbt-hcard-aux, .rbt-hcard-note { display: none; }
+/* ---- 列表：大缩略图、两行故事预览和聊天信息 ---- */
 .rbt-home-grid.list { grid-template-columns: minmax(0, 1fr); gap: var(--rbd-s-2); }
 .rbt-home-grid.list .rbt-hcard {
-  aspect-ratio: auto; overflow: visible;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  min-height: 122px;
   border-radius: var(--rbd-r-l);
-  background: var(--rbd-bg2);
+  background: color-mix(in srgb, var(--home-card-color) var(--home-card-opacity), transparent);
 }
-.rbt-home-grid.list .rbt-hcard:hover { transform: none; background: var(--rbd-bg2-hover); }
+.rbt-home-grid.list .rbt-hcard:hover { background: color-mix(in srgb, var(--home-card-color) var(--home-card-opacity), transparent); }
 .rbt-home-grid.list .rbt-hcard.menu-open { z-index: 6; }
-/* 电脑：头像 | 名字、简介 | 标签 | 最近聊天和提醒，每一栏宽度固定，上下对齐 */
 .rbt-home-grid.list .rbt-hcard-hit {
-  position: relative; display: grid; height: auto; min-height: 64px;
-  grid-template-columns: 48px minmax(0, 1fr) 260px 120px;
-  grid-template-areas: 'img name tags time' 'img note tags pill';
-  align-content: center; align-items: center; column-gap: 12px; row-gap: 2px;
-  padding: 8px 52px 8px 8px; border-radius: inherit; text-align: left;
+  grid-column: 1; grid-row: 1; display: grid; grid-template-columns: 80px minmax(0, 1fr); grid-template-areas: 'img body';
+  align-items: center; gap: 14px; padding: 10px; border-radius: inherit;
 }
-.rbt-home-grid.list .rbt-hcard-text { display: contents; }
-.rbt-home-grid.list .rbt-hcard-img { position: static; grid-area: img; width: 48px; height: 48px; border-radius: var(--rbd-r-m); }
-.rbt-home-grid.list .rbt-hcard:hover .rbt-hcard-img { transform: none; }
-.rbt-home-grid.list .rbt-hcard-shade { display: none; }
-.rbt-home-grid.list .rbt-hcard-name { grid-area: name; max-width: 100%; font-size: 15px; -webkit-line-clamp: 1; color: var(--rbd-text1); }
-.rbt-home-grid.list .rbt-hcard-aux { display: inline; margin-left: 6px; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--rbd-text3); }
-.rbt-home-grid.list .rbt-hcard-meta { grid-area: time; justify-self: end; color: var(--rbd-text2); }
-.rbt-home-grid.list .rbt-hcard-note {
-  display: block; grid-area: note; min-width: 0;
-  font-size: 12px; color: var(--rbd-text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.rbt-home-grid.list .rbt-hcard-visual { grid-area: img; width: 80px; aspect-ratio: 4 / 5; border-radius: var(--rbd-r-m); }
+.rbt-home-grid.list .rbt-hcard-content { grid-area: body; gap: 5px; padding: 0; }
+.rbt-home-grid.list .rbt-hcard-title { justify-content: flex-start; font-size: 15px; }
+.rbt-home-grid.list .rbt-hcard-preview { -webkit-line-clamp: 2; }
+.rbt-home-grid.list .rbt-hcard-chatmeta { gap: 10px; }
+.rbt-home-grid.list .rbt-hcard-acts { grid-column: 2; grid-row: 1; align-self: end; min-height: 0; gap: 8px; padding: 0 12px 14px 0; }
+.rbt-home-grid.list .rbt-hcard-chatmeta { flex: 1; justify-content: space-between; gap: 8px; }
+.rbt-home-grid.list .rbt-hcard-chatmeta > span:first-child { flex: none; }
+.rbt-home-grid.list .rbt-hcard-chatmeta > span:last-child { text-align: right; }
+.rbt-home-grid.list .rbt-hcard-grid-more { display: grid; flex: none; margin-left: 0; }
+.rbt-home-grid.list .rbt-hcard-overlay-more { display: none; }
+.rbt-home-grid.list .rbt-hcard-check { top: 50%; left: 36px; transform: translate(-50%, -50%); }
+@media (max-width: 720px) {
+  .rbt-home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .rbt-home-grid:not(.list) .rbt-hcard-grid-more { display: grid; }
+  .rbt-home-grid:not(.list) .rbt-hcard-overlay-more { display: none; }
+  .rbt-home-grid:not(.list) { grid-template-columns: minmax(0, 1fr); }
+  .rbt-home-grid:not(.list) .rbt-hcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 122px; }
+  .rbt-home-grid:not(.list) .rbt-hcard-hit { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: 'img body'; align-items: center; gap: 8px 11px; padding: 10px; }
+  .rbt-home-grid:not(.list) .rbt-hcard-visual { grid-area: img; width: 64px; aspect-ratio: 4 / 5; border-radius: var(--rbd-r-m); }
+  .rbt-home-grid:not(.list) .rbt-hcard-content { grid-area: body; gap: 5px; padding: 0; }
+  .rbt-home-grid:not(.list) .rbt-hcard-acts { grid-column: 2; grid-row: 1; align-self: end; min-height: 0; gap: 8px; padding: 0 10px 10px 0; }
+  .rbt-home-grid:not(.list) .rbt-hcard-chatmeta { gap: 7px; font-size: 10px; }
+  .rbt-home-grid.list { gap: 0; padding: 0 10px; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-l); background: color-mix(in srgb, var(--home-card-color) var(--home-card-opacity), transparent); }
+  .rbt-home-grid.list .rbt-hcard { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 0; border: 0; border-bottom: 1px solid var(--rbd-hairline); border-radius: 0; background: transparent; box-shadow: none; }
+  .rbt-home-grid.list .rbt-hcard:last-child { border-bottom: 0; }
+  .rbt-home-grid.list .rbt-hcard-hit { grid-column: 1 / 3; grid-row: 1; display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-areas: 'img body'; align-items: center; gap: 10px; padding: 10px 0; }
+  .rbt-home-grid.list .rbt-hcard-visual { grid-area: img; width: 40px; height: 40px; aspect-ratio: 1; border-radius: 50%; }
+  .rbt-home-grid.list .rbt-hcard-content { grid-area: body; gap: 2px; padding: 0; }
+  .rbt-home-grid.list .rbt-hcard-title { justify-content: space-between; gap: 8px; font-size: 14px; }
+  .rbt-home-grid.list .rbt-hcard-compact-time { display: block; }
+  .rbt-home-grid.list .rbt-hcard-preview { font-size: 11px; line-height: 1.4; -webkit-line-clamp: 1; }
+  .rbt-home-grid.list .rbt-hcard-chatname, .rbt-home-grid.list .rbt-hcard-chatmeta { display: none; }
+  .rbt-home-grid.list .rbt-hcard-acts { grid-column: 3; grid-row: 1; align-self: center; min-height: 0; padding: 0; }
+  .rbt-home-grid.list .rbt-hcard-act { width: 34px; height: 34px; margin-left: 0; }
 }
-.rbt-home-grid.list .rbt-hcard-tags { display: flex; grid-area: tags; gap: 4px; min-width: 0; text-shadow: none; }
-.rbt-home-grid.list .rbt-hcard-tag {
-  /* 和工具箱的小标签（.rbt-tag）同一个尺寸，颜色用酒馆里给标签设的颜色 */
-  flex: none; max-width: 120px; padding: 1px 8px 0; border-radius: 9px; font-size: 11px; font-weight: 500;
-  background: var(--tag-bg, var(--rbd-bg2-hover)); color: var(--tag-fg, var(--rbd-text2));
-  line-height: 17px; overflow: hidden; text-overflow: ellipsis;
-}
-.rbt-home-grid.list .rbt-hcard-tag + .rbt-hcard-tag::before { content: none; }
-.rbt-home-grid.list .rbt-hcard-tag.more { display: block; background: none; padding: 1px 4px; color: var(--rbd-text2); }
-/* 有没显示的标签时，整行都能点（展开全部）；上下各多 8px，手机上好点 */
-.rbt-home-grid.list .rbt-hcard-tags[role="button"] { padding-block: 8px; margin-block: -8px; cursor: pointer; }
-.rbt-home-grid.list .rbt-hcard-tags[role="button"]:hover .rbt-hcard-tag.more { color: var(--rbd-text1); }
-.rbt-home-grid.list .rbt-hcard-tags.open { flex-wrap: wrap; }
-.rbt-home-grid.list .rbt-hcard-pill {
-  grid-area: pill; justify-self: end; max-width: 120px; margin: 0; padding: 0;
-  background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
-  color: var(--rbd-text2); font-weight: 500;
-}
-.rbt-home-grid.list .rbt-hcard-acts { top: 50%; right: 8px; transform: translateY(-50%); }
-.rbt-home-grid.list .rbt-hcard-act { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--rbd-text2); }
-.rbt-home-grid.list .rbt-hcard-act:hover { background: var(--rbd-hairline); color: var(--rbd-text1); }
-.rbt-home-grid.list .rbt-hcard-menu { top: calc(50% + 24px); right: 8px; }
-.rbt-home-grid.list .rbt-hcard-check { top: 50%; left: 19px; transform: translateY(-50%); }
-/* 手机：名字和最近聊天一行，简介一行，标签和提醒一行 */
-@media (max-width: 1000px) {
-  .rbt-home-grid.list .rbt-hcard-hit {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    grid-template-areas: 'img name time' 'img note note' 'img tags pill';
-    row-gap: 4px; padding-right: 48px;
-  }
-  .rbt-home-grid.list .rbt-hcard-img { align-self: start; }
-  /* 没有提醒时，标签用满这一行（右边那栏的宽度由「x 天前聊过」决定，英文时很宽） */
-  .rbt-home-grid.list .rbt-hcard-hit:not(:has(.rbt-hcard-pill)) .rbt-hcard-tags { grid-column: 2 / -1; }
-  .rbt-home-grid.list .rbt-hcard-check { top: 32px; }
+@media (max-width: 420px) {
+  .rbt-home-grid { grid-template-columns: minmax(0, 1fr); }
+  .rbt-home-bg-popover { left: 0; right: auto; width: min(270px, calc(100vw - 32px)); }
+  .rbt-home-grid:not(.list) .rbt-hcard { display: flex; flex-direction: column; }
+  .rbt-home-grid:not(.list) .rbt-hcard-hit { display: grid; grid-template-columns: 100px minmax(0, 1fr); grid-template-areas: 'img body'; align-items: stretch; }
+  .rbt-home-grid:not(.list) .rbt-hcard-visual { grid-area: img; width: 100px; height: 100%; min-height: 150px; aspect-ratio: auto; }
+  .rbt-home-grid:not(.list) .rbt-hcard-content { grid-area: body; padding: 12px 10px 4px; gap: 6px; }
+  .rbt-home-grid:not(.list) .rbt-hcard-acts { position: absolute; right: 10px; bottom: 10px; left: 122px; min-height: 0; gap: 8px; padding: 0; }
+  .rbt-home-grid:not(.list) .rbt-hcard-continue { min-height: 34px; padding: 0 12px; }
+  .rbt-home-grid.list { padding: 0 10px; }
 }
 /* 管理模式底部的操作条：贴在画廊底部 */
 .rbt-home-btn.active { background: var(--rbd-accent-soft); color: color-mix(in srgb, var(--rbd-accent) 40%, var(--rbd-text1)); }
@@ -1276,7 +1265,7 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
   .rbt-imp-pick .rbt-imp-foot { justify-content: center; }
   .rbt-imp-foot { justify-content: flex-end; }
 
-  /* ---- 首页：角色画廊手机一行两张；iPad 竖着这种宽度按宽度排（一行三到五张），两张太大 ---- */
+  /* ---- 首页：手机上的边距和控件 ---- */
   .rbt-home-gallery { padding: var(--rbd-s-4) var(--rbd-inset) var(--rbd-s-6); }
   .rbt-home-filters.managing { top: calc(-1 * var(--rbd-s-4)); margin-bottom: var(--rbd-s-3); }
   .rbt-home-head { gap: 10px; }
@@ -1286,17 +1275,8 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
   .rbt-home-import { display: inline-flex !important; }
   .rbt-home-actions::-webkit-scrollbar { display: none; }
   .rbt-home-btn { flex: none; }
-  .rbt-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  @media (min-width: 600px) { .rbt-home-grid:not(.list) { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
   .rbt-home-view button { width: 40px; height: 36px; }
-  .rbt-hcard { border-radius: var(--rbd-r-l); }
-  .rbt-hcard:hover { transform: none; }
   .rbt-hcard:hover .rbt-hcard-img { transform: none; }
-  .rbt-hcard-text { padding: 0 10px 14px; }
-  .rbt-hcard-name { font-size: 16px; }
-  .rbt-hcard-pill { padding: 4px 9px 4px 8px; font-size: 11px; }
-  /* 手机：右上角的「⋯」大一点，好点 */
-  .rbt-hcard-acts { top: 6px; right: 6px; }
   .rbt-hcard-act { width: 36px; height: 36px; font-size: 14px; }
 
   /* ---- 聊天：头像小一点、消息左右留白少一点，宽度留给正文 ---- */
@@ -1625,20 +1605,6 @@ body.rbt-shell:has(#completion_prompt_manager_popup[style*="block"]) #left-nav-p
 
 @keyframes rbt-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* ============================================================ 手机：首页卡片不用毛玻璃 ===
-   每张卡底部、左上角标签、右上角按钮各有一层背景模糊。手机显卡每一帧都要把它们重算一遍，
-   侧边栏滑过、页面滚动时会掉帧。手机上换成半透明底色（卡片底部本来就有图片颜色的渐变托着名字）。 */
-@media (max-width: 1000px) {
-  .rbt-hcard-shade, .rbt-hcard-pill, .rbt-hcard-act, .rbt-hcard-menu { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .rbt-hcard-shade { background: linear-gradient(to bottom, transparent 38%, color-mix(in srgb, var(--tint) 78%, transparent) 66%, var(--tint) 100%); }
-  .rbt-hcard-pill { background: color-mix(in srgb, var(--rbd-img-ink) 60%, transparent); }
-  .rbt-hcard-act { background: color-mix(in srgb, var(--rbd-img-ink) 68%, transparent); }
-  .rbt-hcard-menu { background: color-mix(in srgb, var(--rbd-img-ink) 94%, transparent); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .rbt-hcard-shade, .rbt-hcard-pill, .rbt-hcard-act, .rbt-hcard-menu { -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-
 /* ============================================================ 换卡时：正在换预设 ===
    导航条下沿一条细进度条，从左往右长：先快后慢，长到九成多停着等，做完了走满再淡出。
    0.5 秒内就换完的（电脑上一般 0.3 秒左右）不显示，免得一闪而过；0.5 秒后才从最左边开始长。
@@ -1670,12 +1636,6 @@ body.rbt-shell .rbt-nav .rbt-nav-opening, body.rbt-shell .rbt-nav .rbt-nav-openi
   body.rbt-shell .rbt-nav-progress.done { display: none; }
   .rbt-nav-step { animation: none; }
 }
-
-
-/* 卡片上的标签：文字太长时省略，不截断半个字。置顶的卡名字前有个图钉（电脑、手机一样）。
-   卡片右上角只有一个「⋯」，一直显示（群组是「编辑」），不用鼠标悬停才出现。 */
-.rbt-hcard-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rbt-hcard-namefav { margin-right: 5px; font-size: 0.8em; color: var(--rbd-img-star); vertical-align: 0.08em; }
 
 /* ============================================================ 顶栏：存档 ===
    电脑：和「编辑角色」「新聊天」一样是带图标的按钮，写明「存档 · 11-06 02:45 ▾」，和存档页同一个图标。
@@ -1808,10 +1768,6 @@ body.rbt-shell.rbt-compact.rbt-mes-layout .rbt-mes-swipes .swipe_left[hidden] { 
    酒馆的 ☰、魔法棒、发送（停止、继续、代写）图标有 28px，在输入框旁边显得笨重。
    图标缩到 18px，可以点的范围保持 40×40（不改 display：酒馆用它切换发送 / 停止）。 */
 /* 两个图标挨得近一点：每个按钮 34 宽（够手指点），按钮之间不再留空 */
-/* 两边的图标保持一行：酒馆默认把 ☰ 和魔法棒上下叠放，输入栏会被撑成两行（加上快捷回复就是三行）。
-   以前只在红鸟适配美化里改，换成别人的美化又叠回去了；现在开着三栏界面就一直是一行。
-   美化常给这两块写宽度，所以宽度和换行用 !important（不碰 display） */
-body.rbt-shell #send_form :is(#leftSendForm, #rightSendForm) { gap: 0; flex-wrap: nowrap !important; flex-shrink: 0; width: auto !important; }
 body.rbt-shell #send_form :is(#leftSendForm, #rightSendForm) > div {
   box-sizing: border-box; width: 34px; height: 40px; min-width: 34px; margin: 0;
   font-size: 18px; justify-content: center; align-items: center;

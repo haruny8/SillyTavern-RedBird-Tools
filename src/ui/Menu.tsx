@@ -18,9 +18,9 @@ export const isPhone = (): boolean => !!window.matchMedia?.('(max-width: 1000px)
  * 小菜单。电脑上贴着按钮弹出；手机上是底部弹出的面板：顶上写这是什么的菜单，最下面一个「取消」。
  * 点菜单外面、按 Esc 都会关掉（由调用方处理）。
  */
-export function Menu({ title, img, cls, menuRef, onClose, children, closeLabel = t('取消'), style }: { title: string; /** 手机：标题上面放这张图（角色头像），标题写全、不截断 */ img?: string; cls: string; menuRef: Ref<HTMLDivElement>; onClose: () => void; children: ComponentChildren; /** 改了马上生效的菜单写「完成」 */ closeLabel?: string; /** 电脑上：按钮在会滚动、会裁切的容器里时，用 fixed 坐标贴着按钮弹出 */ style?: Record<string, string | number> }) {
+export function Menu({ title, img, cls, menuRef, onClose, children, closeLabel = t('取消'), style, mobilePopover = false }: { title: string; /** 手机：标题上面放这张图（角色头像），标题写全、不截断 */ img?: string; cls: string; menuRef: Ref<HTMLDivElement>; onClose: () => void; children: ComponentChildren; /** 改了马上生效的菜单写「完成」 */ closeLabel?: string; /** 电脑上：按钮在会滚动、会裁切的容器里时，用 fixed 坐标贴着按钮弹出 */ style?: Record<string, string | number>; /** 需要在手机上也贴着按钮弹出的紧凑菜单 */ mobilePopover?: boolean }) {
   const host = useContext(OverlayHost);
-  if (!isPhone()) return <div class={cls} ref={menuRef} role="menu" style={style}>{children}</div>;
+  if (!isPhone() || mobilePopover) return <div class={cls} ref={menuRef} role="menu" style={style}>{children}</div>;
   return createPortal(
     <div class="rbt-asheet-wrap">
       <div class="rbt-asheet" ref={menuRef} role="menu" aria-label={title} data-lint-spacing="ok">

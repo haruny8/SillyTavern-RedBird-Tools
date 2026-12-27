@@ -12,7 +12,7 @@ import { Empty, ManageBar, ManageBtn, pickState, useBatch } from '../ui/common';
 import { mark } from '../st/perf';
 import { ctx } from '../st/st';
 import { openDrawer } from './drawers';
-import { recentChats, recentFailed, recentLoading } from './recent';
+import { openRecentChat, recentChats, recentFailed, recentLoading, prettyChatName, type RecentChat } from './recent';
 import { apiOnline, compact } from './Shell';
 import { Popup } from '../ui/pages/setupParts';
 import {
@@ -34,69 +34,55 @@ import {
   tagState,
   sortCharacters,
   toggleFavorite,
-  lastChatText,
+  lastChatCompactText,
+  lastChatDetailText,
+  lastChatRelativeText,
   type CharItem,
   type CharSort,
 } from './characters';
 import { Btn } from '../ui/Btn';
 import { SearchBox, TextInput } from '../ui/Field';
+import { hideHomeFloaters } from './homeFloaters';
 
 const SORT_KEY = 'rbt-shell-char-sort';
 /** 首页怎么排：大图（默认）或列表（一屏看到更多卡，找卡快）。两种用同一个卡片，只是样式不同（shell.css「列表」） */
 const VIEW_KEY = 'rbt-shell-char-view';
 type HomeView = 'grid' | 'list';
+const HOME_BG_KEY = 'rbt-shell-home-background';
+type HomeBackground = { mode: 'theme' | 'solid' | 'image'; color: string; image: string; dim: number; blur: number; cardColor: string; cardOpacity: number };
+const DEFAULT_HOME_BG: HomeBackground = { mode: 'theme', color: '#171522', image: '', dim: 0, blur: 0, cardColor: '', cardOpacity: 92 };
 
-// ------------------------------------------------------------ colour ---
-
-// 卡片底色（从图片底部取的颜色）记在浏览器里：下次打开首页不用再把每张图画到画布上取色
-const TINT_KEY = 'rbt-card-tints';
-const tints: Map<string, string> = (() => {
-  try { return new Map(Object.entries(JSON.parse(localStorage.getItem(TINT_KEY) ?? '{}') as Record<string, string>)); } catch { return new Map(); }
-})();
-let tintSave: ReturnType<typeof setTimeout> | undefined;
-function rememberTint(key: string, t: string): void {
-  tints.set(key, t);
-  clearTimeout(tintSave);
-  tintSave = setTimeout(() => {
-    try { localStorage.setItem(TINT_KEY, JSON.stringify(Object.fromEntries([...tints].slice(-500)))); } catch { /* 存不下就算了 */ }
-  }, 1000);
-}
-
-/** Average colour of the lower part of each picture, toned down so white text stays readable. */
-function toneDown(r: number, g: number, b: number): string {
-  // RGB → HSL, then cap saturation / lightness.
-  r /= 255; g /= 255; b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  let h = 0;
-  let s = 0;
-  const l = (max + min) / 2;
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    h /= 6;
-  }
-  return `hsl(${Math.round(h * 360)} ${Math.round(Math.min(s, 0.45) * 100)}% ${Math.round(Math.min(Math.max(l, 0.14), 0.26) * 100)}%)`;
-}
-
-function sampleTint(img: HTMLImageElement): string | null {
+function readHomeBackground(): HomeBackground {
   try {
-    const c = document.createElement('canvas');
-    c.width = 12;
-    c.height = 12;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    if (!g || !img.naturalWidth) return null;
-    const sy = img.naturalHeight * 0.55;
-    g.drawImage(img, 0, sy, img.naturalWidth, img.naturalHeight - sy, 0, 0, 12, 12);
-    const d = g.getImageData(0, 0, 12, 12).data;
-    let r = 0; let gg = 0; let b = 0;
-    for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
-    const n = d.length / 4;
-    return toneDown(r / n, gg / n, b / n);
-  } catch {
-    return null;
-  }
+    const stored = JSON.parse(localStorage.getItem(HOME_BG_KEY) ?? '{}') as Partial<HomeBackground>;
+    return {
+      mode: stored.mode === 'solid' || stored.mode === 'image' ? stored.mode : 'theme',
+      color: /^#[\da-f]{6}$/i.test(stored.color ?? '') ? stored.color! : DEFAULT_HOME_BG.color,
+      image: typeof stored.image === 'string' ? stored.image : '',
+      dim: Math.max(0, Math.min(80, Number(stored.dim) || 0)),
+      blur: Math.max(0, Math.min(24, Number(stored.blur) || 0)),
+      cardColor: /^#[\da-f]{6}$/i.test(stored.cardColor ?? '') ? stored.cardColor! : '',
+      cardOpacity: Math.max(0, Math.min(100, Number.isFinite(Number(stored.cardOpacity)) ? Number(stored.cardOpacity) : DEFAULT_HOME_BG.cardOpacity)),
+    };
+  } catch { return DEFAULT_HOME_BG; }
+}
+
+async function compressHomeImage(file: File): Promise<string> {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, 2200 / Math.max(image.width, image.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+  if (!blob) throw new Error('Image could not be processed');
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }
 
 // -------------------------------------------------------------- bits ---
@@ -161,7 +147,7 @@ function NewMenu() {
 }
 
 /** 「⋯」菜单：卡片上唯一的按钮，电脑和手机一样（置顶、编辑、更新、所有存档、导出、复制、删除）。 */
-function CardMenu({ it, onClose }: { it: CharItem; onClose: () => void }) {
+function CardMenu({ it, anchor, onClose }: { it: CharItem; anchor: HTMLElement | null; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
@@ -170,9 +156,34 @@ function CardMenu({ it, onClose }: { it: CharItem; onClose: () => void }) {
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); };
   }, []);
+  useLayoutEffect(() => {
+    const menu = ref.current;
+    if (!menu || !anchor) return;
+    const button = anchor.getBoundingClientRect();
+    const size = menu.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const leftEdge = viewport?.offsetLeft ?? 0;
+    const topEdge = viewport?.offsetTop ?? 0;
+    const rightEdge = leftEdge + (viewport?.width ?? window.innerWidth);
+    const bottomEdge = topEdge + (viewport?.height ?? window.innerHeight);
+    const left = Math.max(leftEdge + 8, Math.min(button.right - size.width, rightEdge - size.width - 8));
+    const below = button.bottom + 4;
+    const above = button.top - size.height - 4;
+    const top = below + size.height <= bottomEdge - 8 || above < topEdge + 8
+      ? Math.max(topEdge + 8, Math.min(below, bottomEdge - size.height - 8))
+      : above;
+    menu.style.position = 'fixed';
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+    menu.style.right = 'auto';
+    menu.style.bottom = 'auto';
+    const placed = menu.getBoundingClientRect();
+    if (Math.abs(placed.left - left) > 1) menu.style.left = `${parseFloat(menu.style.left) + left - placed.left}px`;
+    if (Math.abs(placed.top - top) > 1) menu.style.top = `${parseFloat(menu.style.top) + top - placed.top}px`;
+  }, [anchor, onClose]);
   const run = (fn: () => unknown) => () => { onClose(); void fn(); };
   return (
-    <Menu title={it.name} cls="rbt-hcard-menu" menuRef={ref} onClose={onClose}>
+    <Menu title={it.name} cls="rbt-hcard-menu" menuRef={ref} onClose={onClose} mobilePopover>
       <button type="button" role="menuitem" onClick={run(() => toggleFavorite(it))}><i class="fa-solid fa-thumbtack fa-fw" /> {it.fav ? t('取消置顶') : t('置顶')}</button>
       <button type="button" role="menuitem" onClick={run(() => editCharacter(it))}><i class="fa-solid fa-address-card fa-fw" /> {t('编辑角色')}</button>
       <button type="button" role="menuitem" onClick={run(() => openCardUpdate(it))}><i class="fa-solid fa-arrows-rotate fa-fw" /> {t('更新角色卡')}</button>
@@ -185,76 +196,84 @@ function CardMenu({ it, onClose }: { it: CharItem; onClose: () => void }) {
   );
 }
 
-function Card({ it, list, managing, selected, onSelect }: { it: CharItem; list?: boolean; managing?: boolean; selected?: boolean; onSelect?: (it: CharItem) => void }) {
+function Card({ it, chat, list, managing, selected, onSelect }: { it: CharItem; chat?: RecentChat; list?: boolean; managing?: boolean; selected?: boolean; onSelect?: (it: CharItem) => void }) {
   const { src, ref: imgRef } = useCardImage(it);
-  const [tint, setTint] = useState(tints.get(it.key) ?? '');
   const [broken, setBroken] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [allTags, setAllTags] = useState(false);
-  // 列表里标签只显示 3 个；点这一行（「+N」）展开全部，换行显示，不打开聊天。整张卡是一个按钮，所以这一行用 role=button 的 span
-  const hiddenTags = !list || allTags ? 0 : Math.max(0, it.tags.length - 3);
-  const showAllTags = (e: Event) => { e.stopPropagation(); e.preventDefault(); setAllTags(true); };
-  const onLoad = (e: Event) => {
-    if (tints.has(it.key)) return;
-    const t = sampleTint(e.currentTarget as HTMLImageElement);
-    if (t) { rememberTint(it.key, t); setTint(t); }
-  };
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const selectable = it.kind === 'character';
   const cls = 'rbt-hcard' + (managing ? ' managing' : '') + (selected ? ' selected' : '') + (managing && !selectable ? ' disabled' : '') + (menu ? ' menu-open' : '');
   return (
-    <article class={cls} style={tint ? { '--tint': tint } : undefined}>
+    <article class={cls}>
       <button
         type="button" class="rbt-hcard-hit"
         title={managing ? (selectable ? (selected ? t('取消选择') : t('选择')) : t('群组不能在这里管理')) : t('和「{name}」聊天', { name: it.name })}
         aria-pressed={managing ? !!selected : undefined}
         onClick={() => { if (managing) { if (selectable) onSelect?.(it); } else void openCharacter(it); }}
       >
-        {!broken
-          ? <img ref={imgRef} class="rbt-hcard-img" src={src} alt="" loading="lazy" decoding="async" onLoad={onLoad} onError={() => setBroken(true)} />
-          : <img class="rbt-hcard-img" src={it.thumb} alt="" />}
-        <span class="rbt-hcard-shade" />
-        <span class="rbt-hcard-text">
-          {/* 提醒放在名字上面：和右上角的「⋯」不在一行，手机上窄卡片也写得下 */}
-          {it.problems.length > 0
-            ? <span class="rbt-hcard-pill warn" title={it.problems.join(t('、'))}><i /><span class="rbt-hcard-pill-text">{it.problems.length > 1 ? t('{n} 个问题', { n: it.problems.length }) : it.problems[0]}</span></span>
-            : it.kind === 'group' && <span class="rbt-hcard-pill"><i class="fa-solid fa-users" /> {t('群组')}</span>}
-          <span class="rbt-hcard-name">{it.fav && <i class="fa-solid fa-thumbtack rbt-hcard-namefav" aria-label={t('已置顶')} />}{it.name}{it.aux && <small class="rbt-hcard-aux">{it.aux}</small>}</span>
-          {/* 聊天时间只在列表里显示：大图按最近聊过排，左栏也按时间排，不用再写一遍 */}
-          <span class={'rbt-hcard-meta' + (it.kind === 'group' ? '' : ' time')}>{it.kind === 'group' ? it.note : lastChatText(it.lastChat)}</span>
-          {/* 有同名的卡时，大图里写添加日期，好分清是哪一份（版本号常常一样或没写） */}
-          {it.addedLabel && <span class="rbt-hcard-meta added">{it.addedLabel}</span>}
-          {/* 简介只在列表里显示（和酒馆角色列表一样）；标签在列表里是带酒馆颜色的小块，在大图上是一行字 */}
-          {it.kind === 'character' && it.note && <span class="rbt-hcard-note">{it.note.slice(0, 160)}</span>}
-          {it.tags.length > 0 && (
-            <span
-              class={'rbt-hcard-tags' + (allTags ? ' open' : '')}
-              {...(hiddenTags > 0 ? { role: 'button', tabIndex: 0, title: t('显示全部 {n} 个标签', { n: it.tags.length }), onClick: showAllTags, onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') showAllTags(e); } } : {})}
-            >
-              {(allTags ? it.tags : it.tags.slice(0, 3)).map((t) => <span key={t.id} class="rbt-hcard-tag" style={{ '--tag-bg': t.color || undefined, '--tag-fg': t.color2 || undefined }}>{t.name}</span>)}
-              {hiddenTags > 0 && <span class="rbt-hcard-tag more">+{hiddenTags}</span>}
-            </span>
-          )}
+        <span class="rbt-hcard-visual">
+          {!broken
+            ? <img ref={imgRef} class="rbt-hcard-img" src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
+            : <img class="rbt-hcard-img" src={it.thumb} alt="" />}
+          {it.problems.length > 0 && <span class="rbt-hcard-warning" title={it.problems.join(t('、'))}><i class="fa-solid fa-triangle-exclamation" /> {it.problems.length}</span>}
+        </span>
+        <span class="rbt-hcard-content">
+          <span class="rbt-hcard-title"><span class="rbt-hcard-title-name">{it.fav && <i class="fa-solid fa-thumbtack rbt-hcard-namefav" aria-label={t('已置顶')} />}{it.name}{it.kind === 'group' && <small class="rbt-hcard-aux">{t('群组')}</small>}</span>{chat && !list && <small class="rbt-hcard-last-chat">{lastChatRelativeText(chat.time)}</small>}{chat && list && <small class="rbt-hcard-compact-time">{lastChatCompactText(chat.time)}</small>}</span>
+          {chat && <>
+            <span class="rbt-hcard-preview">{chat.storyPreview}</span>
+            {list && <span class="rbt-hcard-chatname">{prettyChatName(chat.chatId, it.name)}</span>}
+          </>}
         </span>
       </button>
       {managing ? (
         selectable && <span class="rbt-hcard-check" aria-hidden="true">{selected && <i class="fa-solid fa-check" />}</span>
       ) : (
         <span class="rbt-hcard-acts">
+          {list && chat && <span class="rbt-hcard-chatmeta"><span>{t('{n} 条消息', { n: chat.messages })}</span><span>{lastChatDetailText(chat.time)}</span></span>}
+          {!list && chat && <span class="rbt-hcard-count">{t('{n} 条消息', { n: chat.messages })}</span>}
+          {!list && chat && <button type="button" class="rbt-hcard-continue" onClick={() => { void openRecentChat(chat); }}>{t('继续')}</button>}
           {/* 群组没有「⋯」菜单，直接放「编辑」 */}
           {it.kind === 'group' && <button type="button" class="rbt-hcard-act rbt-hcard-act-edit" title={t('编辑群组')} onClick={() => { void editCharacter(it); }}>
             <i class="fa-solid fa-pen" />
           </button>}
-          {it.kind === 'character' && (
-            <button type="button" class="rbt-hcard-act rbt-hcard-act-more" title={t('置顶、编辑、更新、所有存档、导出、复制、删除')} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-              <i class="fa-solid fa-ellipsis" />
-            </button>
-          )}
+          {it.kind === 'character' && <button type="button" class={'rbt-hcard-act rbt-hcard-act-more rbt-hcard-grid-more' + (!list ? ' rbt-hcard-mobile-more' : '')} title={t('置顶、编辑、更新、所有存档、导出、复制、删除')} aria-haspopup="menu" aria-expanded={menu} onClick={(e) => { setMenuAnchor(e.currentTarget as HTMLElement); setMenu(!menu); }}><i class="fa-solid fa-ellipsis" /></button>}
         </span>
       )}
-      {menu && !managing && <CardMenu it={it} onClose={() => setMenu(false)} />}
-      
+      {!managing && it.kind === 'character' && !list && <button type="button" class="rbt-hcard-act rbt-hcard-act-more rbt-hcard-overlay-more" title={t('置顶、编辑、更新、所有存档、导出、复制、删除')} aria-haspopup="menu" aria-expanded={menu} onClick={(e) => { setMenuAnchor(e.currentTarget as HTMLElement); setMenu(!menu); }}><i class="fa-solid fa-ellipsis" /></button>}
+      {menu && !managing && <CardMenu it={it} anchor={menuAnchor} onClose={() => setMenu(false)} />}
     </article>
   );
+}
+
+function HomeBackgroundSettings({ value, onChange }: { value: HomeBackground; onChange: (value: HomeBackground) => void }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const update = (patch: Partial<HomeBackground>) => onChange({ ...value, ...patch });
+  return <div class="rbt-home-bg-settings">
+    <button type="button" class="rbt-home-btn rbt-home-bg-toggle" aria-expanded={open} title={t('首页设置')} onClick={() => setOpen(!open)}><i class="fa-solid fa-sliders" /> {t('首页设置')}</button>
+    {open && <section class="rbt-home-bg-popover" aria-label={t('首页设置')}>
+      <label>{t('背景样式')}<select value={value.mode} onChange={(e) => update({ mode: (e.currentTarget as HTMLSelectElement).value as HomeBackground['mode'] })}>
+        <option value="theme">{t('跟随主题')}</option><option value="solid">{t('纯色')}</option><option value="image">{t('自定义图片')}</option>
+      </select></label>
+      {value.mode === 'solid' && <label>{t('背景颜色')}<input type="color" value={value.color} onInput={(e) => update({ color: (e.currentTarget as HTMLInputElement).value })} /></label>}
+      {value.mode === 'image' && <div class="rbt-home-bg-file">
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => {
+          const file = (e.currentTarget as HTMLInputElement).files?.[0];
+          if (!file) return;
+          try { update({ image: await compressHomeImage(file) }); setError(false); }
+          catch { setError(true); }
+        }} />
+        <button type="button" class="rbt-home-btn" onClick={() => fileRef.current?.click()}><i class="fa-regular fa-image" /> {value.image ? t('更换图片') : t('选择图片')}</button>
+        {value.image && <button type="button" class="rbt-home-bg-clear" title={t('移除图片')} onClick={() => update({ image: '' })}><i class="fa-solid fa-xmark" /></button>}
+        {error && <small>{t('图片无法保存，请选择较小的图片。')}</small>}
+      </div>}
+      <label>{t('变暗')} <span>{value.dim}%</span><input type="range" min="0" max="80" value={value.dim} onInput={(e) => update({ dim: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
+      <label>{t('模糊')} <span>{value.blur}px</span><input type="range" min="0" max="24" value={value.blur} onInput={(e) => update({ blur: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
+      <label>{t('角色卡片颜色')}<span class="rbt-home-card-color"><input type="color" value={value.cardColor || '#171522'} onInput={(e) => update({ cardColor: (e.currentTarget as HTMLInputElement).value })} /><button type="button" title={t('跟随主题')} aria-label={t('跟随主题')} onClick={() => update({ cardColor: '' })}><i class="fa-solid fa-rotate-left" /></button></span></label>
+      <label>{t('角色卡片不透明度')} <span>{value.cardOpacity}%</span><input type="range" min="0" max="100" value={value.cardOpacity} onInput={(e) => update({ cardOpacity: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
+    </section>}
+  </div>;
 }
 
 /** 「标签」：给选中的卡一起加、减标签。每个标签前的勾选框：全都有 / 有的有 / 都没有，点一下全加或全去掉。 */
@@ -360,11 +379,13 @@ let keptCount = HOME_STEP;
 
 export function HomeGallery() {
   void charsTick.value;
+  void recentChats.value;
   const [q, setQ] = useState('');
   const [chosenFilter, setFilterState] = useState<Filter>(keptFilter);
   const setFilter = (v: Filter) => { keptFilter = v; setFilterState(v); setN(HOME_STEP); };
   const mainRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => { if (mainRef.current) mainRef.current.scrollTop = keptScroll; }, []);
+  useEffect(() => hideHomeFloaters(), []);
   useEffect(() => { mark('首页画出来了'); return () => mark('首页撤掉'); }, []);
   const [sort, setSortState] = useState<CharSort>(() => {
     try { return (localStorage.getItem(SORT_KEY) as CharSort) || 'recent'; } catch { return 'recent'; }
@@ -374,11 +395,25 @@ export function HomeGallery() {
     try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
   });
   const setView = (v: HomeView) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* ignore */ } };
+  const [homeBackground, setHomeBackground] = useState(readHomeBackground);
+  const updateHomeBackground = (value: HomeBackground) => {
+    setHomeBackground(value);
+    try { localStorage.setItem(HOME_BG_KEY, JSON.stringify(value)); } catch { /* settings remain active until reload */ }
+  };
   const [managing, setManaging] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   // 整理角色列表要把每张卡看一遍；搜索框每打一个字都会重画，所以只在角色数据变了时重算
   const chars = ctx().characters;
   const all = useMemo(() => listCharacters(), [charsTick.value, chars, chars?.length, ctx().groups?.length]);
+  const latestChats = useMemo(() => {
+    const latest = new Map<string, RecentChat>();
+    for (const chat of recentChats.value) {
+      const key = chat.group ? `g:${chat.group}` : `c:${chat.avatar}`;
+      const previous = latest.get(key);
+      if (!previous || chat.time > previous.time) latest.set(key, chat);
+    }
+    return latest;
+  }, [recentChats.value]);
   const tags = useMemo(() => allTags(all), [all]);
   // 记住的筛选已经没有卡了（问题修好了、取消了置顶、删了标签）：菜单里也没有这一项了，当成「全部」
   const filter: Filter = all.some((it) => inFilter(chosenFilter, it)) ? chosenFilter : 'all';
@@ -425,7 +460,9 @@ export function HomeGallery() {
   );
 
   return (
-    <main ref={mainRef} class="rbt-home-gallery" aria-label={t('角色')} data-lint-spacing="ok" onScroll={(e) => { keptScroll = e.currentTarget.scrollTop; }}>
+    <main ref={mainRef} class="rbt-home-gallery" aria-label={t('角色')} data-home-bg={homeBackground.mode} style={{ '--home-dim': `${homeBackground.dim}%`, '--home-blur': `${homeBackground.blur}px`, '--home-solid': homeBackground.color, '--home-image': homeBackground.image ? `url("${homeBackground.image}")` : 'none', '--home-card-color': homeBackground.cardColor || 'var(--rbd-bg1)', '--home-card-opacity': `${homeBackground.cardOpacity}%` }} data-lint-spacing="ok" onScroll={(e) => { keptScroll = e.currentTarget.scrollTop; }}>
+      <div class="rbt-home-bg-layer" aria-hidden="true" />
+      <div class="rbt-home-inner">
       <header class="rbt-home-head">
         <h1>{t('角色')} <small>{all.length}</small></h1>
         <div class="rbt-home-searchrow">
@@ -439,6 +476,7 @@ export function HomeGallery() {
         {phone && !managing && tools}
         {/* 管理时藏起和多选无关的：导入、新建 */}
         {!managing && <div class="rbt-home-actions">
+          <HomeBackgroundSettings value={homeBackground} onChange={updateHomeBackground} />
           {/* 手机上左栏收在 ☰ 里，导入放到这里（电脑上隐藏，用左栏那个） */}
           <button type="button" class="rbt-home-btn accent rbt-home-import" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</button>
           <NewMenu />
@@ -453,7 +491,7 @@ export function HomeGallery() {
         <div class="rbt-home-note">{t('这些卡缺扩展或世界书文件，打开卡也补不上。点进去，在「聊天工具箱 › 角色档案」里看缺什么。')}</div>
       )}
       <div class={'rbt-home-grid' + (view === 'list' ? ' list' : '')}>
-        {shown.slice(0, n).map((it) => <Card key={it.key} it={it} list={view === 'list'} managing={managing} selected={picked.has(it.key)} onSelect={toggle} />)}
+        {shown.slice(0, n).map((it) => <Card key={it.key} it={it} chat={latestChats.get(it.key)} list={view === 'list'} managing={managing} selected={picked.has(it.key)} onSelect={toggle} />)}
       </div>
       {more}
       {!shown.length && (query || filter !== 'all'
@@ -467,6 +505,7 @@ export function HomeGallery() {
             </div>
           </Empty>)}
       {managing && <HomeManageBar picked={pickedItems} total={selectable.length} onAll={toggleAll} onDone={stopManaging} />}
+      </div>
     </main>
   );
 }
