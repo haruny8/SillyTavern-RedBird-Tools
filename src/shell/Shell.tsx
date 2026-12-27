@@ -165,12 +165,12 @@ function newChat(): void {
 
 // ---------------------------------------------------------------- left ---
 
-function DrawerButton({ k, compact, label, title, dot, count }: { k: DrawerKey; compact?: boolean; label?: string; title?: string; dot?: string; count?: number }) {
+function DrawerButton({ k, compact, label, title, dot, count, icon }: { k: DrawerKey; compact?: boolean; label?: string; title?: string; dot?: string; count?: number; icon?: string }) {
   const d = DRAWERS.find((x) => x.key === k)!;
   const active = openDrawers.value.includes(k);
   return (
-    <button type="button" class={`rbt-gbtn ${active ? 'active' : ''} ${compact ? 'compact' : ''}`} title={title ?? d.label} {...drawerButtonHandlers(k)}>
-      <i class={`fa-solid ${d.icon} fa-fw`} />
+    <button type="button" class={`rbt-gbtn ${active ? 'active' : ''} ${compact ? 'compact' : ''}`} title={title ?? (k === 'persona' ? 'Persona Management' : d.label)} {...drawerButtonHandlers(k)}>
+      <i class={`fa-solid ${icon ?? d.icon} fa-fw`} />
       {/* 本数跟在名字后面，灰色小字（放在图标右上角像未读提醒，玩家会想点掉它） */}
       <span>{label ?? d.label}{count !== undefined && count > 0 && <small class="rbt-gbtn-n">{count}</small>}</span>
       {dot && <span class="rbt-dot" title={dot} />}
@@ -205,6 +205,15 @@ function ToastTomeButton() {
   );
 }
 
+function GalleryDarkroomButton() {
+  return (
+    <button type="button" class="rbt-gbtn" title="Gallery Darkroom" aria-label="Gallery Darkroom" onClick={() => document.getElementById('show_gallery_darkroom_wand_button')?.click()}>
+      <span class="rbt-gallery-icon" aria-hidden="true"><i class="fa-solid fa-folder-open" /><i class="fa-solid fa-image" /></span>
+      <span>Gallery</span>
+    </button>
+  );
+}
+
 /** 别的插件加在顶栏的按钮：图标和名字取插件自己的。 */
 function ExtButton({ x }: { x: ExtDrawer }) {
   const active = openExt.value.includes(x.id);
@@ -229,19 +238,33 @@ function setGridOpen(v: boolean): void {
 }
 
 function GlobalsGrid() {
+  const home = homeActive.value;
   const st = (k: DrawerKey) => <DrawerButton key={k} k={k} title={k === 'api' && !apiOnline.value ? t('API 没连上') : undefined} dot={k === 'api' && !apiOnline.value ? t('API 没连上') : undefined} />;
   const globalButton = (k: DrawerKey) => k === 'formatting' ? <ToastTomeButton key={k} /> : st(k);
-  const items = [
+  const extensions = extDrawers.value.map((x) => <ExtButton key={x.id} x={x} />);
+  const chatItems = [
     ...ST_KEYS.slice(0, 5).map(globalButton),
     // 世界书也放进这一格（手机上没有状态栏，原来只能从「当前角色」那块进）
     <WorldButton key="worldinfo" grid />,
     ...ST_KEYS.slice(5).map(globalButton),
-    ...extDrawers.value.map((x) => <ExtButton key={x.id} x={x} />),
+    ...extensions,
   ];
-  const overflow = items.length > GRID_SLOTS;
+  const homeItems = [
+    ...ST_KEYS.slice(0, 5).map(globalButton),
+    <WorldButton key="worldinfo" grid />,
+    st('persona'),
+    <DrawerButton key="characters" k="characters" label="Character" title="Character Management" icon="fa-user" />,
+    <GalleryDarkroomButton key="gallery-darkroom" />,
+    <ToastTomeButton key="formatting" />,
+    ...extensions,
+  ];
+  const items = home ? homeItems : chatItems;
+  const overflow = home ? extensions.length > 0 : items.length > GRID_SLOTS;
   const open = gridOpen.value;
   // 收起时，开着的插件面板对应的按钮被藏在「更多」里也没关系：面板自己有标题栏和 ✕
-  const shown = overflow && !open ? items.slice(0, GRID_SLOTS - 1) : items;
+  const shown = home
+    ? (overflow && !open ? homeItems.slice(0, 10) : items)
+    : (overflow && !open ? items.slice(0, GRID_SLOTS - 1) : items);
   const hidden = items.length - shown.length;
   return (
     <nav class="rbt-globals" aria-label={t('酒馆设定')}>

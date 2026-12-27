@@ -413,6 +413,9 @@ button.rbt-ver.new:hover { background: color-mix(in srgb, var(--rbd-text1) 12%, 
   cursor: pointer;
 }
 .rbt-gbtn i { font-size: 15px; }
+.rbt-gallery-icon { position: relative; display: block; width: 19px; height: 19px; flex: none; }
+.rbt-gallery-icon .fa-folder-open { position: absolute; left: 0; bottom: 0; }
+.rbt-gallery-icon .fa-image { position: absolute; top: -1px; right: -2px; padding: 1px; border-radius: 2px; background: var(--rbd-canvas-solid, var(--rbd-canvas)); font-size: 8px; }
 .rbt-gbtn:hover { background: var(--rbd-bg2); color: var(--SmartThemeBodyColor); }
 .rbt-gbtn.active { background: var(--rbd-accent-soft); color: color-mix(in srgb, var(--rbd-accent) 40%, var(--rbd-text1)); }
 .rbt-gbtn.compact { flex-direction: row; gap: 6px; padding: var(--rbd-s-1) var(--rbd-s-3); font-size: 13px; }
