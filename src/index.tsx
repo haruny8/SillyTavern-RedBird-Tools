@@ -47,6 +47,7 @@ import { installStore } from './st/store';
 import { checkForUpdate, newVersion, updateNow, installedVersion, installUpdateCheck } from './tools/update';
 import { installModelGuard } from './tools/model';
 import { installCharactersWatch } from './shell/characters';
+import { installCharacterPanel } from './shell/CharacterPanel';
 import { closeDrawer, installDrawers, openDrawers, openExt } from './shell/drawers';
 import { installTidy, tidyOn } from './shell/tidy';
 import { installWorldNote } from './shell/worldNote';
@@ -350,6 +351,7 @@ async function init(): Promise<void> {
   render(<Panel />, root);
 
   installDrawers();
+  installCharacterPanel();
   watchPanelSpot();
   installRecentWatch();
   installCharactersWatch();

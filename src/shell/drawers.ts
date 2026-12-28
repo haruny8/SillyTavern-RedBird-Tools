@@ -212,11 +212,15 @@ function syncCharacterTitle(): void {
   const node = el(drawerByKey.characters);
   const span = node?.querySelector<HTMLElement>(':scope > .rbt-sheet-head .rbt-titlebar-text');
   if (!span) return;
+  // 新建角色时用的是同一个面板（表单的 actiontype 是 createcharacter）
+  const creating = document.getElementById('form_create')?.getAttribute('actiontype') === 'createcharacter';
+  if (node?.classList.contains('rbt-char-own') && !creating) {
+    document.body.classList.remove('rbt-creating-char');
+    return;
+  }
   const st = (window as unknown as { SillyTavern?: { getContext?: () => { characterId?: string | number; characters?: { name?: string }[]; groupId?: string | null } } }).SillyTavern?.getContext?.();
   const id = st?.characterId;
   const name = !st?.groupId && id !== undefined && id !== null && String(id) !== '' ? st?.characters?.[Number(id)]?.name : undefined;
-  // 新建角色时用的是同一个面板（表单的 actiontype 是 createcharacter）
-  const creating = document.getElementById('form_create')?.getAttribute('actiontype') === 'createcharacter';
   const text = creating ? t('新建角色') : name ? t('编辑角色 · {name}', { name }) : drawerByKey.characters.label;
   if (span.textContent !== text) span.textContent = text;
   document.body.classList.toggle('rbt-creating-char', creating);
