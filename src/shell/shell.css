@@ -1575,20 +1575,23 @@ button.rbt-uitheme-hint:focus-visible { outline: 2px solid var(--rbd-accent); ou
    只改样子：选项的名字、顺序、控件都是酒馆的。底色用「正文色掺一点」，换别的美化也分得出块。 ===== */
 body.rbt-shell.rbt-tidy-settings #user-settings-block-content { gap: 16px !important; align-items: flex-start !important; padding: 0 4px 16px !important; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block-content > div { gap: 16px !important; min-width: 0; }
-body.rbt-shell.rbt-tidy-settings #UI-Theme-Block,
 body.rbt-shell.rbt-tidy-settings #user-settings-block [name="CharacterHandlingToggles"],
 body.rbt-shell.rbt-tidy-settings #user-settings-block [name="MiscellaneousToggles"],
 body.rbt-shell.rbt-tidy-settings #power-user-option-checkboxes > * {
   background: color-mix(in srgb, currentColor 6%, transparent) !important; border: 0 !important; border-radius: 12px !important;
   padding: 14px 16px 16px !important; margin: 0 !important; box-sizing: border-box; gap: 0 !important;
 }
+body.rbt-shell.rbt-tidy-settings #nemo-tab-ui-theme.active { display: flex !important; flex-direction: column; gap: var(--rbd-s-4) !important; }
 body.rbt-shell.rbt-tidy-settings #power-user-options-block { padding: 0 !important; }
 body.rbt-shell.rbt-tidy-settings #power-user-option-checkboxes { display: flex; flex-direction: column; gap: 16px; }
-body.rbt-shell.rbt-tidy-settings #UI-presets-block, body.rbt-shell.rbt-tidy-settings #user-settings-block [name="themeElements"] { padding: 0 !important; margin: 0 !important; background: none !important; }
+body.rbt-shell.rbt-tidy-settings #nemo-tab-ui-theme #UI-presets-block,
+body.rbt-shell.rbt-tidy-settings #nemo-tab-ui-theme .nemo-ui-theme-main-content > :is([name="themeElements"], #CustomCSS-block) {
+  padding: var(--rbd-s-3) var(--rbd-s-4) var(--rbd-s-4) !important; margin: 0 !important; box-sizing: border-box;
+  border: 0 !important; border-radius: var(--rbd-r-m) !important; background: color-mix(in srgb, currentColor 6%, transparent) !important;
+}
 /* 酒馆把「杂项」「自定义 CSS」做成 display: contents（没有自己的盒子），这里给回盒子才能成块 */
 body.rbt-shell.rbt-tidy-settings #user-settings-block [name="MiscellaneousToggles"] { display: flex !important; flex-direction: column; }
 body.rbt-shell.rbt-tidy-settings #CustomCSS-block, body.rbt-shell.rbt-tidy-settings #CustomCSS-textAreaBlock { display: block !important; }
-body.rbt-shell.rbt-tidy-settings #CustomCSS-block { margin-top: 14px !important; padding-top: 14px !important; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 body.rbt-shell.rbt-tidy-settings #customCSS { width: 100%; min-height: 160px !important; box-sizing: border-box; }
 /* 类名：同一种字，不带底色 */
 body.rbt-shell.rbt-tidy-settings #user-settings-block h4,
