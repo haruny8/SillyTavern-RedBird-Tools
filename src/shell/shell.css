@@ -1205,12 +1205,12 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
   .rbt-nav-who > i { flex: none; font-size: 10px; color: var(--rbd-text3); }
   .rbt-nav-phone .rbt-nav-avatar { display: block; width: 28px; height: 28px; }
   .rbt-nav-phone .rbt-nav-name { max-width: none; flex-shrink: 1; min-width: 0; font-size: 14px; }
-  .rbt-nav-phone .rbt-statusbar { flex-shrink: 0; gap: 4px; }
+  .rbt-nav-phone .rbt-statusbar { flex-shrink: 0; gap: 2px; }
   :where(.rbt-nav-phone) .rbt-stat { background: var(--rbd-bg2); }
   .rbt-nav-phone .rbt-stat {
-    min-width: 36px; height: 36px; padding: 0 4px; gap: 2px; justify-content: center; flex: none;
+    width: 32px; min-width: 32px; height: 32px; padding: 0 2px; gap: 2px; justify-content: center; flex: none;
   }
-  .rbt-nav-phone .rbt-stat > i:first-child { font-size: 12px; }
+  .rbt-nav-phone .rbt-stat > i:first-child { font-size: 11px; }
   .rbt-nav-phone .rbt-stat-count {
     min-width: 13px; padding: 0 2px; box-sizing: border-box; border-radius: 999px;
     background: transparent; color: var(--rbd-text1); font-size: 10px; font-weight: 700;
