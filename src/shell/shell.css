@@ -139,6 +139,7 @@ body.rbt-shell.rbt-resizing #sheld { transition: none !important; }
    body 上的 --sheldWidth 被上面占成了中间一栏的宽度；酒馆把滑块的值写在 html 上，在那里先记下来。
    红鸟适配美化有自己的「阅读宽度」，聊天栏照样铺满中间一栏。 */
 html { --rbt-st-chat-w: var(--sheldWidth, 50vw); }
+body.rbt-shell .zoomed_avatar { --sheldWidth: var(--rbt-st-chat-w); }
 /* 作者注释、CFG 缩放、Token 概率：酒馆让它们占聊天栏旁边的空白，按 --sheldWidth 算宽度。
    这里按酒馆原来的聊天栏宽度算，聊天栏调得很宽时也至少留 400px。玩家自己拖过的大小照旧。 */
 body.rbt-shell :is(#floatingPrompt, #cfgConfig, #logprobsViewer) { --sheldWidth: min(var(--rbt-st-chat-w), calc(100dvw - 802px)); }
@@ -1429,7 +1430,7 @@ body.rbt-shell.rbt-tidy-api #rm_api_block .wide100p:has(#connection_profiles) > 
 body.rbt-shell.rbt-tidy-api #rm_api_block .wide100p:has(#connection_profiles) #connection_profiles { flex: 1 1 0; min-width: 0; margin: 0; }
 body.rbt-shell.rbt-tidy-api #rm_api_block .wide100p:has(#connection_profiles) .menu_button { width: 32px; min-width: 32px; height: 32px; margin: 0; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 720px) {
-  body.rbt-shell.rbt-tidy-api #rm_api_block .wide100p:has(#connection_profiles) > .flex-container:has(#connection_profiles) { flex-wrap: wrap; justify-content: flex-start; gap: 8px 12px; }
+  body.rbt-shell.rbt-tidy-api #rm_api_block .wide100p:has(#connection_profiles) > .flex-container:has(#connection_profiles) { flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; }
   body.rbt-shell.rbt-tidy-api #rm_api_block .wide100p:has(#connection_profiles) #connection_profiles { flex: 1 0 100%; width: 100%; }
   body.rbt-shell.rbt-tidy-api #rm_api_block .wide100p:has(#connection_profiles) .menu_button { width: 36px; min-width: 36px; height: 36px; }
 }
@@ -1466,9 +1467,11 @@ body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-hero-copy { display: flex; fl
 body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-model { overflow-wrap: anywhere; font-size: 15px; font-weight: 700; line-height: 1.3; }
 body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-source { color: var(--rbd-text2); font-size: 12px; line-height: 1.4; }
 body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-hero-actions { display: flex; flex: none; align-items: center; gap: 10px; }
-body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-connected { display: inline-flex; align-items: center; gap: 6px; color: var(--rbd-text3); font-size: 12px; white-space: nowrap; }
+body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-connected { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; color: var(--rbd-text3); font-size: 12px; overflow-wrap: anywhere; }
 body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-connected::before { width: 8px; height: 8px; border-radius: 50%; background: currentColor; content: ''; }
 body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-connected.on { color: var(--rbd-ok); }
+body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-connected.error { color: var(--rbd-bad); }
+body.rbt-shell.rbt-tidy-api #rm_api_block #openai_api .online_status { display: none !important; }
 body.rbt-shell.rbt-tidy-api #rm_api_block #test_api_button { flex: none; min-height: 36px; margin: 0; padding: 0 12px; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-s); background: var(--rbd-bg2); }
 body.rbt-shell.rbt-tidy-api #rm_api_block #test_api_button:hover { background: var(--rbd-bg2-hover); }
 body.rbt-shell.rbt-tidy-api #rm_api_block #openai_api { min-width: 0; }
@@ -1523,22 +1526,6 @@ body.rbt-shell.rbt-tidy-api #rm_api_block #openai_api > .flex-container.flex:has
   margin-top: 12px;
 }
 body.rbt-shell.rbt-tidy-api #rm_api_block #api_button_openai { margin: 0; }
-body.rbt-shell.rbt-tidy-api #rm_api_block #openai_api .online_status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--rbd-hairline);
-  border-radius: 999px;
-  background: var(--rbd-bg2);
-  color: var(--rbd-text2);
-  font-size: 12px;
-}
-body.rbt-shell.rbt-tidy-api #rm_api_block #openai_api .online_status .online_status_text { min-width: 0; overflow-wrap: anywhere; }
-body.rbt-shell.rbt-tidy-api #rm_api_block #openai_api .online_status .online_status_indicator { flex: none; }
 body.rbt-shell.rbt-tidy-api #rm_api_block > .flex-container.alignitemscenter {
   display: flex;
   flex-wrap: wrap;
@@ -1570,7 +1557,7 @@ button.rbt-uitheme-hint:focus-visible { outline: 2px solid var(--rbd-accent); ou
   body.rbt-shell #top-settings-holder #rm_api_block { --rbt-sheet-w: 100dvw; }
   body.rbt-shell.rbt-tidy-api #rm_api_block:is(.openDrawer, .closedDrawer) { box-sizing: border-box; max-height: 100dvh !important; gap: 6px; padding-bottom: max(var(--rbd-s-4), env(safe-area-inset-bottom)) !important; }
   body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-hero { align-items: flex-start; flex-direction: column; gap: 10px; padding: 12px; }
-  body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-hero-actions { width: 100%; justify-content: space-between; }
+  body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-hero-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
   body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-advanced-toggle { flex-wrap: wrap; }
   body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-advanced-toggle > small { flex-basis: calc(100% - 24px); margin-left: 21px; }
   body.rbt-shell.rbt-tidy-api #rm_api_block .rbt-api-advanced-content { padding-left: 0; }
@@ -2252,6 +2239,8 @@ body.rbt-shell #top-settings-holder #right-nav-panel.rbt-char-own:has(.rbt-char-
 .rbt-char-more > summary .rbt-char-tokens { margin-inline-start: 6px; }
 .rbt-char-more > :not(summary) { margin-block-start: 12px; }
 .rbt-char-more-body, .rbt-char-more-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rbt-char-chat-actions > .rbt-btn { min-height: 40px; justify-content: flex-start; }
+.rbt-char-chat-actions > .rbt-btn > i { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 14px; line-height: 1; }
 .rbt-char-more-group h3 { margin: 0; font-size: 13px; color: var(--rbd-text1); text-transform: none; }
 .rbt-char-lore-row { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; padding: 10px 12px; border: 0; border-radius: var(--rbd-r-s); background: var(--rbd-bg3); color: var(--rbd-text1); text-align: left; cursor: pointer; }
 .rbt-char-lore-row:hover { background: var(--rbd-bg2-hover); }
@@ -2290,6 +2279,7 @@ body.rbt-shell #top-settings-holder #right-nav-panel.rbt-char-own:has(.rbt-char-
   .rbt-char-hero-actions { margin-top: 10px; }
   .rbt-char-hero-pic { width: auto; max-width: 46%; height: 300px; overflow: hidden; border-radius: var(--rbd-r-m); box-shadow: var(--rbd-shadow-menu); }
   .rbt-char-hero-img { width: auto; max-width: 100%; object-fit: contain; object-position: center; }
+  .rbt-char-savebar { padding-inline-end: 24px; }
 }
 @media (max-width: 1000px) {
   body.rbt-shell #top-settings-holder #right-nav-panel.rbt-char-own:has(.rbt-char-savebar) { padding-bottom: 0 !important; }
@@ -2314,6 +2304,7 @@ body.rbt-shell #top-settings-holder #right-nav-panel.rbt-char-own:has(.rbt-char-
   }
   .rbt-char-hero-pic > .rbt-char-camera { inset-inline-start: auto; inset-block-start: var(--rbd-s-3); inset-inline-end: var(--rbd-s-4); inset-block-end: auto; transform: none; }
   .rbt-char-hero-actions > .rbt-btn { min-height: 40px; }
+  .rbt-char-chat-actions > .rbt-btn > .fa-ranking-star { width: auto; }
   .rbt-char-section { gap: 10px; padding: 12px; }
   .rbt-char-more > summary, .rbt-char-lore-list > label { min-height: 40px; align-content: center; }
   .rbt-sheet2-foot:has(.rbt-char-lore-done) { padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }

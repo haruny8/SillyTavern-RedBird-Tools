@@ -41,10 +41,11 @@ function installApiLayout(red = tidyOn('api')): boolean {
   const title = document.getElementById('title_api');
   const modeSelector = document.getElementById('main-API-selector-block');
   const test = document.getElementById('test_api_button');
+  const connect = document.getElementById('api_button_openai');
   const status = api?.querySelector<HTMLElement>(':scope > .online_status');
   const post = document.getElementById('prompt_post_processing_form');
   const extra = document.getElementById('customize_additional_parameters');
-  if (!panel || !api || !title || !modeSelector || !test || !post || !extra) return false;
+  if (!panel || !api || !title || !modeSelector || !test || !connect || !post || !extra) return false;
 
   if (!red) {
     for (const [element, position] of apiPositions) {
@@ -56,7 +57,7 @@ function installApiLayout(red = tidyOn('api')): boolean {
     return true;
   }
 
-  for (const element of [title, modeSelector, test, post, extra, ...(status ? [status] : [])]) {
+  for (const element of [title, modeSelector, test, connect, post, extra]) {
     if (!apiPositions.has(element)) apiPositions.set(element, { parent: element.parentNode!, next: element.nextSibling });
   }
 
@@ -74,7 +75,7 @@ function installApiLayout(red = tidyOn('api')): boolean {
     hero = document.createElement('section');
     hero.className = 'rbt-api-hero';
     hero.setAttribute('aria-live', 'polite');
-    hero.innerHTML = '<div class="rbt-api-hero-copy"><strong class="rbt-api-model"></strong><span class="rbt-api-source"></span></div><div class="rbt-api-hero-actions"><span class="rbt-api-connected"></span></div>';
+    hero.innerHTML = '<div class="rbt-api-hero-copy"><strong class="rbt-api-model"></strong><span class="rbt-api-connected"></span><span class="rbt-api-source"></span></div><div class="rbt-api-hero-actions"></div>';
     const profile = panel.querySelector<HTMLElement>('#connection_profiles')?.closest<HTMLElement>('.wide100p');
     const formStack = panel.querySelector<HTMLElement>(':scope > .flex-container.flexFlowColumn');
     if (profile) panel.insertBefore(hero, profile);
@@ -83,9 +84,8 @@ function installApiLayout(red = tidyOn('api')): boolean {
   }
 
   const actions = hero.querySelector<HTMLElement>('.rbt-api-hero-actions');
+  if (actions && connect.parentElement !== actions) actions.append(connect);
   if (actions && test.parentElement !== actions) actions.append(test);
-  const connectRow = api.querySelector<HTMLElement>(':scope > .flex-container.flex:has(#api_button_openai)');
-  if (connectRow && status && status.parentElement !== connectRow) connectRow.append(status);
 
   let advanced = api.querySelector<HTMLElement>(':scope > .rbt-api-advanced');
   if (!advanced) {
@@ -119,12 +119,17 @@ function installApiLayout(red = tidyOn('api')): boolean {
     const connection = activeConnection();
     const model = hero!.querySelector<HTMLElement>('.rbt-api-model')!;
     const source = hero!.querySelector<HTMLElement>('.rbt-api-source')!;
-    const status = hero!.querySelector<HTMLElement>('.rbt-api-connected')!;
-    const connected = apiConnected();
+    const label = hero!.querySelector<HTMLElement>('.rbt-api-connected')!;
+    const statusText = status?.querySelector<HTMLElement>('.online_status_text')?.textContent?.trim() ?? '';
+    const error = /(?:invalid|error|failed|failure|unauthori[sz]ed|forbidden)/i.test(statusText)
+      || !!status?.classList.contains('error')
+      || !!status?.querySelector('.online_status_indicator.error');
+    const connected = apiConnected() && !error;
     model.textContent = connection.model || t('尚未选择模型');
     source.textContent = connection.api;
-    status.textContent = connected ? t('已连上') : t('未连接');
-    status.classList.toggle('on', connected);
+    label.textContent = error ? statusText : connected ? t('已连上') : t('未连接');
+    label.classList.toggle('on', connected);
+    label.classList.toggle('error', error);
     hero!.classList.toggle('rbt-api-online', connected);
     hero!.classList.toggle('rbt-api-hidden', document.querySelector<HTMLSelectElement>('#main_api')?.value !== 'openai');
   };

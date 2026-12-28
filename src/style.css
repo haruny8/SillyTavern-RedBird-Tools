@@ -500,7 +500,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-panel select, .rbt-scope select { font-size: 13px !important; min-height: 400px; padding: var(--rbd-s-1) var(--rbd-s-2) !important; }
 @media (min-width: 1001px) {
   .rbt-panel .text_pole, .rbt-scope .text_pole,
-  .rbt-panel select, .rbt-scope select { min-height: 300px; }
+  .rbt-panel select, .rbt-scope select { min-height: 250px; }
 }
 /* 手机上五个标签挤一行：不显示滚动条，收窄间距 */
 .rbt-panel .rbt-tabs { scrollbar-width: none; }

@@ -115,10 +115,7 @@ export function CharacterProfileActions({ item, disabled, inChat, profile, onPri
   return <details class="rbt-char-section rbt-char-more">
     <summary>{t('更多')}</summary>
     <div class="rbt-char-more-body">
-      {inChat && <div class="rbt-char-hero-actions">
-        <Btn disabled={busy} onClick={() => { void run(() => loaded.worldInfo.assignLorebookToChat({ shiftKey: true })); }}>
-          <i class="fa-solid fa-book" aria-hidden="true" /> {t('聊天世界书')}
-        </Btn>
+      {inChat && <div class="rbt-char-hero-actions rbt-char-chat-actions">
         <Btn disabled={busy} onClick={() => { void run(() => loaded.personas.showCharConnections()); }}>
           <i class="fa-solid fa-face-smile" aria-hidden="true" /> {t('已关联的人设')}
         </Btn>
