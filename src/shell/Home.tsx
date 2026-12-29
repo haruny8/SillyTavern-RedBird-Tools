@@ -3,12 +3,14 @@
  * 左栏只放最近的聊天；挑角色、新建 / 导入都在这里。
  */
 import { sharpImage, sharpNow, sharpRev } from './sharpImg';
+import type { ComponentChildren } from 'preact';
 import { t } from '../i18n/i18n';
 import { matchSearch } from '../core/text';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { openCardUpdate, openImport } from '../ui/ImportDialog';
 import { Menu } from '../ui/Menu';
 import { Empty, ManageBar, ManageBtn, pickState, useBatch } from '../ui/common';
+import { createHomeSync, type HomePreferences } from '../st/homePreferences';
 import { mark } from '../st/perf';
 import { ctx } from '../st/st';
 import { openDrawer } from './drawers';
@@ -49,22 +51,58 @@ const SORT_KEY = 'rbt-shell-char-sort';
 const VIEW_KEY = 'rbt-shell-char-view';
 type HomeView = 'grid' | 'list';
 const HOME_BG_KEY = 'rbt-shell-home-background';
-type HomeBackground = { mode: 'theme' | 'solid' | 'image'; color: string; image: string; dim: number; blur: number; cardColor: string; cardOpacity: number };
-const DEFAULT_HOME_BG: HomeBackground = { mode: 'theme', color: '#171522', image: '', dim: 0, blur: 0, cardColor: '', cardOpacity: 92 };
+type HomePalette = { cardBorder: string; pinnedBorder: string; portraitFade: string; actionStart: string; actionEnd: string; actionText: string; button: string; buttonBorder: string; pinned: string; title: string; meta: string; preview: string };
+const DEFAULT_HOME_PALETTE: HomePalette = {
+  cardBorder: '#4a3858', pinnedBorder: '#e3a3ba', portraitFade: '#160e20',
+  actionStart: '#f2b4cb', actionEnd: '#c9a2f0', actionText: '#23101f', button: '#2a2038', buttonBorder: '#5a4468',
+  pinned: '#f2b4cb', title: '#ffd7e5', meta: '#cdb4ff', preview: '#e4d9ee',
+};
+const HOME_PALETTE_FIELDS: { key: keyof HomePalette; label: string }[] = [
+  { key: 'cardBorder', label: '卡片边框' }, { key: 'pinnedBorder', label: '置顶卡片边框' },
+  { key: 'pinned', label: '置顶标记底色' }, { key: 'title', label: '标题文字' },
+  { key: 'meta', label: '时间和消息数' }, { key: 'preview', label: '聊天预览' },
+  { key: 'portraitFade', label: '立绘底部渐隐颜色' },
+  { key: 'button', label: '普通按钮底色' }, { key: 'buttonBorder', label: '普通按钮边框' },
+  { key: 'actionStart', label: '强调渐变（起点）' }, { key: 'actionEnd', label: '强调渐变（终点）' },
+  { key: 'actionText', label: '强调文字' },
+];
+type HomeBackground = { mode: 'theme' | 'solid' | 'image'; color: string; image: string; dim: number; blur: number; cardColor: string; cardOpacity: number; palette: HomePalette };
+type HomeBackgroundPatch = Partial<Omit<HomeBackground, 'palette'>> & { palette?: Partial<HomePalette> };
+const DEFAULT_HOME_BG: HomeBackground = { mode: 'theme', color: '#171522', image: '', dim: 0, blur: 0, cardColor: '', cardOpacity: 92, palette: DEFAULT_HOME_PALETTE };
 
-function readHomeBackground(): HomeBackground {
+function readHomePalette(value: unknown): HomePalette {
+  const stored = value && typeof value === 'object' ? value as Partial<HomePalette> : {};
+  return Object.fromEntries(HOME_PALETTE_FIELDS.map(({ key }) => [
+    key, /^#[\da-f]{6}$/i.test(stored[key] ?? '') ? stored[key] : DEFAULT_HOME_PALETTE[key],
+  ])) as HomePalette;
+}
+
+function readHomeBackground(value: unknown): HomeBackground {
+  if (!value || typeof value !== 'object') return DEFAULT_HOME_BG;
+  const stored = value as Partial<HomeBackground>;
+  return {
+    mode: stored.mode === 'solid' || stored.mode === 'image' ? stored.mode : 'theme',
+    color: /^#[\da-f]{6}$/i.test(stored.color ?? '') ? stored.color! : DEFAULT_HOME_BG.color,
+    image: typeof stored.image === 'string' ? stored.image : '',
+    dim: Math.max(0, Math.min(80, Number(stored.dim) || 0)),
+    blur: Math.max(0, Math.min(24, Number(stored.blur) || 0)),
+    cardColor: /^#[\da-f]{6}$/i.test(stored.cardColor ?? '') ? stored.cardColor! : '',
+    cardOpacity: Math.max(0, Math.min(100, Number.isFinite(Number(stored.cardOpacity)) ? Number(stored.cardOpacity) : DEFAULT_HOME_BG.cardOpacity)),
+    palette: readHomePalette(stored.palette),
+  };
+}
+
+function readLegacyHomePreferences(): HomePreferences {
+  const preferences: HomePreferences = {};
   try {
-    const stored = JSON.parse(localStorage.getItem(HOME_BG_KEY) ?? '{}') as Partial<HomeBackground>;
-    return {
-      mode: stored.mode === 'solid' || stored.mode === 'image' ? stored.mode : 'theme',
-      color: /^#[\da-f]{6}$/i.test(stored.color ?? '') ? stored.color! : DEFAULT_HOME_BG.color,
-      image: typeof stored.image === 'string' ? stored.image : '',
-      dim: Math.max(0, Math.min(80, Number(stored.dim) || 0)),
-      blur: Math.max(0, Math.min(24, Number(stored.blur) || 0)),
-      cardColor: /^#[\da-f]{6}$/i.test(stored.cardColor ?? '') ? stored.cardColor! : '',
-      cardOpacity: Math.max(0, Math.min(100, Number.isFinite(Number(stored.cardOpacity)) ? Number(stored.cardOpacity) : DEFAULT_HOME_BG.cardOpacity)),
-    };
-  } catch { return DEFAULT_HOME_BG; }
+    const sort = localStorage.getItem(SORT_KEY);
+    const view = localStorage.getItem(VIEW_KEY);
+    const background = localStorage.getItem(HOME_BG_KEY);
+    if (sort) preferences.sort = sort;
+    if (view) preferences.view = view;
+    if (background) preferences.background = readHomeBackground(JSON.parse(background));
+  } catch { /* browser storage may be unavailable */ }
+  return preferences;
 }
 
 async function compressHomeImage(file: File): Promise<string> {
@@ -146,6 +184,28 @@ function NewMenu() {
   );
 }
 
+function HomeOverflowMenu({ children }: { children: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { const target = e.target as Node; if (!ref.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away, true);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <div class="rbt-home-overflow" ref={ref} onClick={(e) => { if ((e.target as HTMLElement).closest('[role="menuitem"]')) setOpen(false); }}>
+      <button type="button" class="rbt-home-overflow-trigger" title={t('更多')} aria-label={t('更多')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <i class="fa-solid fa-ellipsis" aria-hidden="true" />
+      </button>
+      {open && <Menu title={t('更多')} cls="rbt-home-overflow-menu" menuRef={menuRef} onClose={() => setOpen(false)} mobilePopover>{children}</Menu>}
+    </div>
+  );
+}
+
 /** 「⋯」菜单：卡片上唯一的按钮，电脑和手机一样（置顶、编辑、更新、所有存档、导出、复制、删除）。 */
 function CardMenu({ it, anchor, onClose }: { it: CharItem; anchor: HTMLElement | null; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -182,6 +242,11 @@ function CardMenu({ it, anchor, onClose }: { it: CharItem; anchor: HTMLElement |
     if (Math.abs(placed.top - top) > 1) menu.style.top = `${parseFloat(menu.style.top) + top - placed.top}px`;
   }, [anchor, onClose]);
   const run = (fn: () => unknown) => () => { onClose(); void fn(); };
+  if (it.kind === 'group') return (
+    <Menu title={it.name} cls="rbt-hcard-menu" menuRef={ref} onClose={onClose} mobilePopover>
+      <button type="button" role="menuitem" onClick={run(() => editCharacter(it))}><i class="fa-solid fa-pen fa-fw" aria-hidden="true" /> {t('编辑群组')}</button>
+    </Menu>
+  );
   return (
     <Menu title={it.name} cls="rbt-hcard-menu" menuRef={ref} onClose={onClose} mobilePopover>
       <button type="button" role="menuitem" onClick={run(() => toggleFavorite(it))}><i class="fa-solid fa-thumbtack fa-fw" /> {it.fav ? t('取消置顶') : t('置顶')}</button>
@@ -202,56 +267,70 @@ function Card({ it, chat, list, managing, selected, onSelect }: { it: CharItem; 
   const [menu, setMenu] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const selectable = it.kind === 'character';
-  const cls = 'rbt-hcard' + (managing ? ' managing' : '') + (selected ? ' selected' : '') + (managing && !selectable ? ' disabled' : '') + (menu ? ' menu-open' : '');
+  const cls = 'rbt-hcard' + (it.fav && !list ? ' pinned' : '') + (managing ? ' managing' : '') + (selected ? ' selected' : '') + (managing && !selectable ? ' disabled' : '') + (menu ? ' menu-open' : '');
+  const open = () => {
+    if (managing) {
+      if (selectable) onSelect?.(it);
+    } else if (!list && chat) {
+      void openRecentChat(chat);
+    } else {
+      void openCharacter(it);
+    }
+  };
   return (
     <article class={cls}>
       <button
         type="button" class="rbt-hcard-hit"
         title={managing ? (selectable ? (selected ? t('取消选择') : t('选择')) : t('群组不能在这里管理')) : t('和「{name}」聊天', { name: it.name })}
         aria-pressed={managing ? !!selected : undefined}
-        onClick={() => { if (managing) { if (selectable) onSelect?.(it); } else void openCharacter(it); }}
+        onClick={open}
       >
         <span class="rbt-hcard-visual">
           {!broken
             ? <img ref={imgRef} class="rbt-hcard-img" src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
-            : <img class="rbt-hcard-img" src={it.thumb} alt="" />}
+            : <img class="rbt-hcard-img" src={it.thumb} alt="" loading="lazy" decoding="async" />}
+          {!list && it.fav && <span class="rbt-hcard-pinned"><i class="fa-solid fa-thumbtack" aria-hidden="true" /> {t('已置顶')}</span>}
+          {!list && <span class="rbt-hcard-art-title">
+            <span class="rbt-hcard-title-name">{it.name}{it.kind === 'group' && <small class="rbt-hcard-aux">{t('群组')}</small>}</span>
+            {chat?.storyPreview && <span class="rbt-hcard-preview">{chat.storyPreview}</span>}
+            <span class="rbt-hcard-grid-meta">
+              <span>{lastChatRelativeText(chat?.time ?? 0)}</span>
+              <span>{t('{n} 条消息', { n: chat?.messages ?? 0 })}</span>
+            </span>
+          </span>}
           {it.problems.length > 0 && <span class="rbt-hcard-warning" title={it.problems.join(t('、'))}><i class="fa-solid fa-triangle-exclamation" /> {it.problems.length}</span>}
         </span>
-        <span class="rbt-hcard-content">
-          <span class="rbt-hcard-title"><span class="rbt-hcard-title-name">{it.fav && <i class="fa-solid fa-thumbtack rbt-hcard-namefav" aria-label={t('已置顶')} />}{it.name}{it.kind === 'group' && <small class="rbt-hcard-aux">{t('群组')}</small>}</span>{chat && !list && <small class="rbt-hcard-last-chat">{lastChatRelativeText(chat.time)}</small>}{chat && list && <small class="rbt-hcard-compact-time">{lastChatCompactText(chat.time)}</small>}</span>
+        {list && <span class="rbt-hcard-content">
+          <span class="rbt-hcard-title"><span class="rbt-hcard-title-name">{it.fav && <i class="fa-solid fa-thumbtack rbt-hcard-namefav" aria-label={t('已置顶')} />}{it.name}{it.kind === 'group' && <small class="rbt-hcard-aux">{t('群组')}</small>}</span>{chat && <small class="rbt-hcard-compact-time">{lastChatCompactText(chat.time)}</small>}</span>
           {chat && <>
             <span class="rbt-hcard-preview">{chat.storyPreview}</span>
-            {list && <span class="rbt-hcard-chatname">{prettyChatName(chat.chatId, it.name)}</span>}
+            <span class="rbt-hcard-chatname">{prettyChatName(chat.chatId, it.name)}</span>
           </>}
-        </span>
+        </span>}
       </button>
       {managing ? (
         selectable && <span class="rbt-hcard-check" aria-hidden="true">{selected && <i class="fa-solid fa-check" />}</span>
       ) : (
         <span class="rbt-hcard-acts">
           {list && chat && <span class="rbt-hcard-chatmeta"><span>{t('{n} 条消息', { n: chat.messages })}</span><span>{lastChatDetailText(chat.time)}</span></span>}
-          {!list && chat && <span class="rbt-hcard-count">{t('{n} 条消息', { n: chat.messages })}</span>}
-          {!list && chat && <button type="button" class="rbt-hcard-continue" onClick={() => { void openRecentChat(chat); }}>{t('继续')}</button>}
-          {/* 群组没有「⋯」菜单，直接放「编辑」 */}
-          {it.kind === 'group' && <button type="button" class="rbt-hcard-act rbt-hcard-act-edit" title={t('编辑群组')} onClick={() => { void editCharacter(it); }}>
+          {list && it.kind === 'group' && <button type="button" class="rbt-hcard-act rbt-hcard-act-edit" title={t('编辑群组')} onClick={() => { void editCharacter(it); }}>
             <i class="fa-solid fa-pen" />
           </button>}
-          {it.kind === 'character' && <button type="button" class={'rbt-hcard-act rbt-hcard-act-more rbt-hcard-grid-more' + (!list ? ' rbt-hcard-mobile-more' : '')} title={t('置顶、编辑、更新、所有存档、导出、复制、删除')} aria-haspopup="menu" aria-expanded={menu} onClick={(e) => { setMenuAnchor(e.currentTarget as HTMLElement); setMenu(!menu); }}><i class="fa-solid fa-ellipsis" /></button>}
+          {(!list || it.kind === 'character') && <button type="button" class="rbt-hcard-act rbt-hcard-act-more rbt-hcard-grid-more" title={list ? t('置顶、编辑、更新、所有存档、导出、复制、删除') : t('更多')} aria-label={list ? undefined : t('更多')} aria-haspopup="menu" aria-expanded={menu} onClick={(e) => { setMenuAnchor(e.currentTarget as HTMLElement); setMenu(!menu); }}><i class="fa-solid fa-ellipsis" aria-hidden="true" /></button>}
         </span>
       )}
-      {!managing && it.kind === 'character' && !list && <button type="button" class="rbt-hcard-act rbt-hcard-act-more rbt-hcard-overlay-more" title={t('置顶、编辑、更新、所有存档、导出、复制、删除')} aria-haspopup="menu" aria-expanded={menu} onClick={(e) => { setMenuAnchor(e.currentTarget as HTMLElement); setMenu(!menu); }}><i class="fa-solid fa-ellipsis" /></button>}
       {menu && !managing && <CardMenu it={it} anchor={menuAnchor} onClose={() => setMenu(false)} />}
     </article>
   );
 }
 
-function HomeBackgroundSettings({ value, onChange }: { value: HomeBackground; onChange: (value: HomeBackground) => void }) {
+function HomeBackgroundSettings({ value, onChange: update }: { value: HomeBackground; onChange: (patch: HomeBackgroundPatch) => void }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const update = (patch: Partial<HomeBackground>) => onChange({ ...value, ...patch });
+  const updatePalette = (key: keyof HomePalette, color: string) => update({ palette: { [key]: color } });
   return <div class="rbt-home-bg-settings">
-    <button type="button" class="rbt-home-btn rbt-home-bg-toggle" aria-expanded={open} title={t('首页设置')} onClick={() => setOpen(!open)}><i class="fa-solid fa-sliders" /> {t('首页设置')}</button>
+    <button type="button" class="rbt-home-btn rbt-home-bg-toggle" aria-label={t('首页设置')} aria-expanded={open} title={t('首页设置')} onClick={() => setOpen(!open)}><i class="fa-solid fa-sliders" /> {t('首页设置')}</button>
     {open && <section class="rbt-home-bg-popover" aria-label={t('首页设置')}>
       <label>{t('背景样式')}<select value={value.mode} onChange={(e) => update({ mode: (e.currentTarget as HTMLSelectElement).value as HomeBackground['mode'] })}>
         <option value="theme">{t('跟随主题')}</option><option value="solid">{t('纯色')}</option><option value="image">{t('自定义图片')}</option>
@@ -270,8 +349,20 @@ function HomeBackgroundSettings({ value, onChange }: { value: HomeBackground; on
       </div>}
       <label>{t('变暗')} <span>{value.dim}%</span><input type="range" min="0" max="80" value={value.dim} onInput={(e) => update({ dim: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
       <label>{t('模糊')} <span>{value.blur}px</span><input type="range" min="0" max="24" value={value.blur} onInput={(e) => update({ blur: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
-      <label>{t('角色卡片颜色')}<span class="rbt-home-card-color"><input type="color" value={value.cardColor || '#171522'} onInput={(e) => update({ cardColor: (e.currentTarget as HTMLInputElement).value })} /><button type="button" title={t('跟随主题')} aria-label={t('跟随主题')} onClick={() => update({ cardColor: '' })}><i class="fa-solid fa-rotate-left" /></button></span></label>
-      <label>{t('角色卡片不透明度')} <span>{value.cardOpacity}%</span><input type="range" min="0" max="100" value={value.cardOpacity} onInput={(e) => update({ cardOpacity: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
+      <label>{t('列表底色')}<span class="rbt-home-card-color"><input type="color" value={value.cardColor || '#171522'} onInput={(e) => update({ cardColor: (e.currentTarget as HTMLInputElement).value })} /><button type="button" title={t('跟随主题')} aria-label={t('跟随主题')} onClick={() => update({ cardColor: '' })}><i class="fa-solid fa-rotate-left" /></button></span></label>
+      <label>{t('列表底色不透明度')} <span>{value.cardOpacity}%</span><input type="range" min="0" max="100" value={value.cardOpacity} onInput={(e) => update({ cardOpacity: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
+      <details class="rbt-home-palette-details">
+        <summary>{t('首页配色')}</summary>
+        <div class="rbt-home-palette-grid">
+          {HOME_PALETTE_FIELDS.map(({ key, label }) => <label class="rbt-home-palette-swatch" key={key}>
+            <span>{t(label)}</span>
+            <input type="color" value={value.palette[key]} aria-label={t(label)} onInput={(e) => updatePalette(key, (e.currentTarget as HTMLInputElement).value)} />
+          </label>)}
+        </div>
+        <button type="button" class="rbt-home-palette-reset" onClick={() => update({ palette: DEFAULT_HOME_PALETTE })}>
+          <i class="fa-solid fa-rotate-left" aria-hidden="true" /> {t('恢复默认首页配色')}
+        </button>
+      </details>
     </section>}
   </div>;
 }
@@ -376,6 +467,7 @@ let keptScroll = 0;
 /** 卡片一次画多少张，快滑到底再加这么多（见 useBatch）。回首页时按上次画到的数量画，才能回到原来的位置 */
 const HOME_STEP = 60;
 let keptCount = HOME_STEP;
+let homeSync: ReturnType<typeof createHomeSync> | undefined;
 
 export function HomeGallery() {
   void charsTick.value;
@@ -387,19 +479,29 @@ export function HomeGallery() {
   useLayoutEffect(() => { if (mainRef.current) mainRef.current.scrollTop = keptScroll; }, []);
   useEffect(() => hideHomeFloaters(), []);
   useEffect(() => { mark('首页画出来了'); return () => mark('首页撤掉'); }, []);
-  const [sort, setSortState] = useState<CharSort>(() => {
-    try { return (localStorage.getItem(SORT_KEY) as CharSort) || 'recent'; } catch { return 'recent'; }
-  });
-  const setSort = (v: CharSort) => { setSortState(v); setN(HOME_STEP); try { localStorage.setItem(SORT_KEY, v); } catch { /* ignore */ } };
-  const [view, setViewState] = useState<HomeView>(() => {
-    try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
-  });
-  const setView = (v: HomeView) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* ignore */ } };
-  const [homeBackground, setHomeBackground] = useState(readHomeBackground);
-  const updateHomeBackground = (value: HomeBackground) => {
-    setHomeBackground(value);
-    try { localStorage.setItem(HOME_BG_KEY, JSON.stringify(value)); } catch { /* settings remain active until reload */ }
-  };
+  const sync = homeSync ??= createHomeSync(readLegacyHomePreferences());
+  const [preferences, setPreferences] = useState(sync.get);
+  useEffect(() => {
+    const unsubscribe = sync.subscribe(setPreferences);
+    const refresh = () => { if (!document.hidden) void sync.refresh(); };
+    refresh();
+    const timer = window.setInterval(refresh, 10000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
+    return () => {
+      unsubscribe();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', refresh);
+    };
+  }, [sync]);
+  const storedSort = preferences.sort;
+  const sort = storedSort === 'name' || storedSort === 'added' || storedSort === 'chats' ? storedSort : 'recent';
+  const view = preferences.view === 'list' ? 'list' : 'grid';
+  const homeBackground = useMemo(() => readHomeBackground(preferences.background), [preferences.background]);
+  const setSort = (value: CharSort) => { sync.update({ sort: value }); setN(HOME_STEP); };
+  const setView = (value: HomeView) => sync.update({ view: value });
+  const updateHomeBackground = (background: HomeBackgroundPatch) => sync.update({ background });
   const [managing, setManaging] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   // 整理角色列表要把每张卡看一遍；搜索框每打一个字都会重画，所以只在角色数据变了时重算
@@ -438,52 +540,74 @@ export function HomeGallery() {
   const toggleAll = () => setPicked(pickedItems.length === selectable.length ? new Set() : new Set(selectable.map((x) => x.key)));
   const stopManaging = () => { setManaging(false); setPicked(new Set()); };
 
-  // 筛选 / 排序 / 管理：电脑上在搜索框下面靠右；手机上在搜索框下面单独一行（只放图标时大家看不懂是什么）
   const phone = compact.value;
-  const tools = (
-          <div class="rbt-home-tools">
-            <IconPicker icon="fa-filter" name={t('筛选')} label={filterText} title={t('只看有问题的、置顶的、群组，或带某个标签的角色')} active={filter !== 'all'} dot={nProblem > 0 && filter !== 'problem'}
-              placeholder={t('搜标签名字')} value={filter} onChange={(v) => setFilter(v as Filter)}
-              options={[
-                { value: 'all', text: t('全部（{n}）', { n: all.length }) },
-                ...(nProblem > 0 ? [{ value: 'problem', text: t('有问题（{n}）', { n: nProblem }) }] : []),
-                ...(nFav > 0 ? [{ value: 'fav', text: t('置顶（{n}）', { n: nFav }) }] : []),
-                ...(nGroup > 0 ? [{ value: 'group', text: t('群组（{n}）', { n: nGroup }) }] : []),
-                ...tags.map(({ tag, count }) => ({ value: 'tag:' + tag.id, text: t('{name}（{n}）', { name: tag.name, n: count }), group: t('标签') })),
-              ]} />
-            <IconPicker icon="fa-arrow-down-wide-short" name={t('排序')} label={t('排序：{by}', { by: SORT_TEXT[sort] })} title={t('排序方式')} value={sort} onChange={(v) => setSort(v as CharSort)}
-              options={(Object.keys(SORT_TEXT) as CharSort[]).map((k) => ({ value: k, text: SORT_TEXT[k] }))} />
-            <button type="button" class={'rbt-home-select rbt-home-manage' + (managing ? ' active' : '')} aria-pressed={managing} title={t('多选：批量置顶、加减标签、导出、删除')} onClick={() => (managing ? stopManaging() : setManaging(true))}>
-              <i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'} fa-fw`} /> <span class="rbt-home-picker-text">{managing ? t('退出管理') : t('管理')}</span>
-            </button>
-          </div>
-  );
+  const searchBox = <SearchBox class="rbt-home-search" placeholder={t('搜索角色、备注、标签')} value={q} onInput={(v) => { setQ(v); setN(HOME_STEP); }} />;
+  const viewSwitch = <div class="rbt-home-view" role="group" aria-label={t('显示方式')}>
+    <button type="button" class={view === 'grid' ? 'active' : ''} aria-pressed={view === 'grid'} title={t('大图')} aria-label={t('大图')} onClick={() => setView('grid')}><i class="fa-solid fa-table-cells-large" /></button>
+    <button type="button" class={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'} title={t('列表')} aria-label={t('列表')} onClick={() => setView('list')}><i class="fa-solid fa-list" /></button>
+  </div>;
+  const filterPicker = <IconPicker icon="fa-filter" name={t('筛选')} label={filterText} title={t('只看有问题的、置顶的、群组，或带某个标签的角色')} active={filter !== 'all'} dot={nProblem > 0 && filter !== 'problem'}
+    placeholder={t('搜标签名字')} value={filter} onChange={(v) => setFilter(v as Filter)}
+    options={[
+      { value: 'all', text: t('全部（{n}）', { n: all.length }) },
+      ...(nProblem > 0 ? [{ value: 'problem', text: t('有问题（{n}）', { n: nProblem }) }] : []),
+      ...(nFav > 0 ? [{ value: 'fav', text: t('置顶（{n}）', { n: nFav }) }] : []),
+      ...(nGroup > 0 ? [{ value: 'group', text: t('群组（{n}）', { n: nGroup }) }] : []),
+      ...tags.map(({ tag, count }) => ({ value: 'tag:' + tag.id, text: t('{name}（{n}）', { name: tag.name, n: count }), group: t('标签') })),
+    ]} />;
+  const sortPicker = <IconPicker icon="fa-arrow-down-wide-short" name={t('排序')} label={SORT_TEXT[sort]} title={t('排序方式')} value={sort} onChange={(v) => setSort(v as CharSort)}
+    options={(Object.keys(SORT_TEXT) as CharSort[]).map((key) => ({ value: key, text: SORT_TEXT[key] }))} />;
+  const manageAction = <button type="button" role={phone ? 'menuitem' : undefined} class={'rbt-home-select rbt-home-manage' + (managing ? ' active' : '')} aria-pressed={managing} title={t('多选：批量置顶、加减标签、导出、删除')} onClick={() => (managing ? stopManaging() : setManaging(true))}>
+    <i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'} fa-fw`} /> <span class="rbt-home-picker-text">{managing ? t('退出管理') : t('管理')}</span>
+  </button>;
+  const importAction = <button type="button" role={phone ? 'menuitem' : undefined} class="rbt-home-btn accent rbt-home-import" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</button>;
 
   return (
-    <main ref={mainRef} class="rbt-home-gallery" aria-label={t('角色')} data-home-bg={homeBackground.mode} style={{ '--home-dim': `${homeBackground.dim}%`, '--home-blur': `${homeBackground.blur}px`, '--home-solid': homeBackground.color, '--home-image': homeBackground.image ? `url("${homeBackground.image}")` : 'none', '--home-card-color': homeBackground.cardColor || 'var(--rbd-bg1)', '--home-card-opacity': `${homeBackground.cardOpacity}%` }} data-lint-spacing="ok" onScroll={(e) => { keptScroll = e.currentTarget.scrollTop; }}>
+    <main ref={mainRef} class="rbt-home-gallery" aria-label={t('角色')} data-home-bg={homeBackground.mode} style={{
+      '--home-dim': `${homeBackground.dim}%`,
+      '--home-blur': `${homeBackground.blur}px`,
+      '--home-solid': homeBackground.color,
+      '--home-image': homeBackground.image ? `url("${homeBackground.image}")` : 'none',
+      '--home-card-color': homeBackground.cardColor || 'var(--rbd-bg1)',
+      '--home-card-opacity': `${homeBackground.cardOpacity}%`,
+      '--rbt-home-final-card-border': homeBackground.palette.cardBorder,
+      '--rbt-home-final-pinned-border': homeBackground.palette.pinnedBorder,
+      '--rbt-home-final-action': `linear-gradient(135deg, ${homeBackground.palette.actionStart}, ${homeBackground.palette.actionEnd})`,
+      '--rbt-home-final-action-text': homeBackground.palette.actionText,
+      '--rbt-home-final-button': homeBackground.palette.button,
+      '--rbt-home-final-button-border': homeBackground.palette.buttonBorder,
+      '--rbt-home-final-pinned': homeBackground.palette.pinned,
+      '--rbt-home-final-title': homeBackground.palette.title,
+      '--rbt-home-final-meta': homeBackground.palette.meta,
+      '--rbt-home-final-preview': homeBackground.palette.preview,
+      '--rbt-home-portrait-fade-color': homeBackground.palette.portraitFade.toLowerCase() === DEFAULT_HOME_PALETTE.portraitFade
+        ? undefined
+        : homeBackground.palette.portraitFade,
+    }} data-lint-spacing="ok" onScroll={(e) => { keptScroll = e.currentTarget.scrollTop; }}>
       <div class="rbt-home-bg-layer" aria-hidden="true" />
       <div class="rbt-home-inner">
       <header class="rbt-home-head">
-        <h1>{t('角色')} <small>{all.length}</small></h1>
-        <div class="rbt-home-searchrow">
-          <SearchBox class="rbt-home-search" placeholder={t('搜索角色、备注、标签')} value={q} onInput={(v) => { setQ(v); setN(HOME_STEP); }} />
-          {/* 大图 / 列表：两个图标，亮的是现在的 */}
-          <div class="rbt-home-view" role="group" aria-label={t('显示方式')}>
-            <button type="button" class={view === 'grid' ? 'active' : ''} aria-pressed={view === 'grid'} title={t('大图')} aria-label={t('大图')} onClick={() => setView('grid')}><i class="fa-solid fa-table-cells-large" /></button>
-            <button type="button" class={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'} title={t('列表')} aria-label={t('列表')} onClick={() => setView('list')}><i class="fa-solid fa-list" /></button>
-          </div>
+        <div class="rbt-home-title-row">
+          <h1>{t('角色')} <small>{all.length}</small></h1>
+          {!managing && <div class="rbt-home-actions">
+            <HomeBackgroundSettings value={homeBackground} onChange={updateHomeBackground} />
+            {!phone && importAction}
+            <NewMenu />
+          </div>}
         </div>
-        {phone && !managing && tools}
-        {/* 管理时藏起和多选无关的：导入、新建 */}
-        {!managing && <div class="rbt-home-actions">
-          <HomeBackgroundSettings value={homeBackground} onChange={updateHomeBackground} />
-          {/* 手机上左栏收在 ☰ 里，导入放到这里（电脑上隐藏，用左栏那个） */}
-          <button type="button" class="rbt-home-btn accent rbt-home-import" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</button>
-          <NewMenu />
-        </div>}
+        {!managing && (phone ? (
+          <div class="rbt-home-toolbar phone">
+            <div class="rbt-home-phone-search">{searchBox}{filterPicker}</div>
+            <div class="rbt-home-phone-controls">{sortPicker}{viewSwitch}<HomeOverflowMenu>{importAction}{manageAction}</HomeOverflowMenu></div>
+          </div>
+        ) : (
+          <div class="rbt-home-toolbar desktop">{searchBox}{filterPicker}{sortPicker}{viewSwitch}{manageAction}</div>
+        ))}
+        {managing && <>
+          <div class="rbt-home-toolbar managing-search">{searchBox}{viewSwitch}</div>
+          <div class="rbt-home-filters managing"><div class="rbt-home-tools">{filterPicker}{sortPicker}{manageAction}</div></div>
+        </>}
       </header>
-      {/* 管理时这一行钉在顶上：列表再长，「退出管理」也一直看得到 */}
-      {(!phone || managing) && <div class={'rbt-home-filters' + (managing ? ' managing' : '')}>{tools}</div>}
       {!apiOnline.value && !recentLoading.value && !recentFailed.value && !recentChats.value.length && (
         <div class="rbt-home-note rbt-home-api"><span>{t('还没连上 API，AI 不能回复。')}</span><Btn onClick={() => openDrawer('api')}>{t('API 设置')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div>
       )}

@@ -542,11 +542,7 @@ function LeftColumn() {
           <button type="button" class="rbt-icon-btn" title={t('关闭')} aria-label={t('关闭')} onClick={() => setNavOpen(false)}>
             <i class="fa-solid fa-xmark" />
           </button>
-        ) : (
-          <button type="button" class="rbt-icon-btn" title={t('收起左栏')} aria-label={t('收起左栏')} onClick={() => setCollapsed(true)}>
-            <SideIcon />
-          </button>
-        )}
+        ) : null}
       </div>
 
       <div class="rbt-gtool-row"><ImportButton big /><GlobalButton /></div>
@@ -698,11 +694,9 @@ function NavBar() {
 
   return (
     <header class="rbt-nav">
-      {leftCollapsed.value && (
-        <button type="button" class="rbt-icon-btn" title={t('展开左栏')} aria-label={t('展开左栏')} onClick={() => setCollapsed(false)}>
-          <SideIcon out />
-        </button>
-      )}
+      <button type="button" class="rbt-icon-btn" title={t(leftCollapsed.value ? '展开左栏' : '收起左栏')} aria-label={t(leftCollapsed.value ? '展开左栏' : '收起左栏')} onClick={() => setCollapsed(!leftCollapsed.value)}>
+        <SideIcon out={leftCollapsed.value} />
+      </button>
       <div class="rbt-nav-title">
         {open ? <OpeningWho w={open} /> : home ? (
           <span class="rbt-nav-name">{inTempChat ? t('临时聊天') : t('首页')}</span>

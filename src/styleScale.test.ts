@@ -15,7 +15,7 @@ const KNOWN: Record<string, [number, number, number]> = {
   'orbs/orbs.css': [0, 7, 3],
   'persona/persona.css': [4, 10, 8],
   'preset/preset.css': [0, 3, 6],
-  'shell/shell.css': [33, 27, 55],
+  'shell/shell.css': [33, 27, 51],
   'style.css': [52, 38, 73],
   'ui/listRow.css': [0, 0, 2],
   'ui/side.css': [10, 12, 25],
