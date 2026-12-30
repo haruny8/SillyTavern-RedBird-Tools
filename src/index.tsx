@@ -28,6 +28,7 @@ import './look/look.css';
 import { installErrorLog } from './st/errorLog';
 import './wi/wi.css';
 import './persona/persona.css';
+import './shell/profileMobile.css';
 import './ui/side.css';
 import './preset/preset.css';
 import './orbs/orbs.css';
@@ -45,7 +46,6 @@ import { DEFAULT_THINK_TAGS, parseThinkTags, prefixTag } from './core/think';
 import { installThinkFold, refreshThinkFold, thinkFoldSupported, thinkTags } from './tools/thinkFold';
 import { installStore } from './st/store';
 import { checkForUpdate, newVersion, updateNow, installedVersion, installUpdateCheck } from './tools/update';
-import { installModelGuard } from './tools/model';
 import { installCharactersWatch } from './shell/characters';
 import { installCharacterPanel } from './shell/CharacterPanel';
 import { closeDrawer, installDrawers, openDrawers, openExt } from './shell/drawers';
@@ -317,7 +317,6 @@ async function init(): Promise<void> {
   // 最多等 5 秒：网慢时别让整个工具箱出不来
   await withTimeout(installStore(), 5000, false, '读取工具箱存档');
   mark('工具箱存档读完');
-  installModelGuard();
   // 旧版「记住的配套」转成本卡专用（store 合并回来的旧格式，读的时候也会再转）
   migrateAll();
   // 世界书的迁移要知道哪本书是哪张卡的：角色列表读完（酒馆准备好）再转一遍。已经准备好时酒馆会马上调用

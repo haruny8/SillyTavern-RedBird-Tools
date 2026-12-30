@@ -10,13 +10,14 @@ import { countCharacterTokens, type CharacterProfileData } from './characterProf
 
 type LorebookPickerMode = 'primary' | 'additional';
 
-function LorebookPicker({ mode, names, selected, onPrimary, onExtras, onClose }: {
+function LorebookPicker({ mode, names, selected, onPrimary, onExtras, onClose, onBack }: {
   mode: LorebookPickerMode;
   names: string[];
   selected: string | string[];
   onPrimary: (name: string) => void;
   onExtras: (names: string[]) => void;
   onClose: () => void;
+  onBack?: () => void;
 }) {
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState(selected);
@@ -39,6 +40,7 @@ function LorebookPicker({ mode, names, selected, onPrimary, onExtras, onClose }:
     title={t(multi ? '附加世界书' : '主世界书')}
     sub={t(multi ? '可选择多项' : '选择一项')}
     onClose={onClose}
+    onBack={onBack}
     foot={<Btn class="rbt-char-lore-done" kind="primary" large onClick={done}>{t('完成')}</Btn>}
   >
     <SearchBox placeholder={t('搜世界书')} value={query} onInput={setQuery} />
@@ -99,8 +101,16 @@ export function CharacterTokenCount({ profile }: { profile: CharacterProfileData
   </output>;
 }
 
-export function CharacterProfileActions({ item, disabled, inChat, profile, onPrimary, onExtras }: { item: CharItem; disabled: boolean; inChat: boolean; profile: CharacterProfileData | null; onPrimary: (name: string) => void; onExtras: (names: string[]) => void }) {
+function SheetAction({ label, sub, danger, disabled, onClick }: { label: string; sub?: string; danger?: boolean; disabled?: boolean; onClick: () => void }) {
+  return <button type="button" class={`rbt-char-sheet-action${danger ? ' danger' : ''}`} disabled={disabled} onClick={onClick}>
+    <span>{label}{sub && <small>{sub}</small>}</span><i class="fa-solid fa-chevron-right" aria-hidden="true" />
+  </button>;
+}
+
+export function CharacterProfileActions({ item, disabled, inChat, profile, onPrimary, onExtras, phoneChat = false, chatProfile = false }: { item: CharItem; disabled: boolean; inChat: boolean; profile: CharacterProfileData | null; onPrimary: (name: string) => void; onExtras: (names: string[]) => void; phoneChat?: boolean; chatProfile?: boolean }) {
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [picker, setPicker] = useState<LorebookPickerMode | null>(null);
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     try {
@@ -112,6 +122,28 @@ export function CharacterProfileActions({ item, disabled, inChat, profile, onPri
       setBusy(false);
     }
   };
+  if (phoneChat) {
+    const names = [...new Set([...worldNames(), profile?.primaryLorebook ?? '', ...(profile?.extraLorebooks ?? [])].filter(Boolean))];
+    const additionalNames = names.filter((name) => name !== profile?.primaryLorebook);
+    return <>
+      <button type="button" class={`rbt-char-more-trigger${chatProfile ? ' rbt-char-more-trigger-chat' : ''}`} aria-label={t('更多')} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <i class="fa-solid fa-ellipsis" aria-hidden="true" />
+        {chatProfile && <span>{t('更多')}</span>}
+      </button>
+      {open && <Sheet title={t('更多')} cls="rbt-char-actions-sheet" onClose={() => setOpen(false)}>
+        <div class="rbt-char-sheet-actions">
+          <SheetAction label={t('已关联的人设')} onClick={() => { void run(() => loaded.personas.showCharConnections()); }} />
+          <SheetAction label={t('聊天统计')} onClick={() => document.querySelector<HTMLElement>('#result_info .rm_stats_button')?.click()} />
+          <SheetAction label={t('主世界书')} sub={profile?.primaryLorebook || t('无')} disabled={!profile} onClick={() => { setOpen(false); setPicker('primary'); }} />
+          <SheetAction label={t('附加世界书')} sub={profile?.extraLorebooks?.length ? t('已选 {n} 条', { n: profile.extraLorebooks.length }) : t('无')} disabled={!profile} onClick={() => { setOpen(false); setPicker('additional'); }} />
+          <SheetAction label={t('导出 PNG')} disabled={disabled || busy} onClick={() => { setOpen(false); void run(() => exportCharacters([item], 'png')); }} />
+          <SheetAction label={t('导出 JSON')} disabled={disabled || busy} onClick={() => { setOpen(false); void run(() => exportCharacters([item], 'json')); }} />
+          <SheetAction label={t('删除')} danger disabled={disabled || busy} onClick={() => { setOpen(false); void run(() => deleteCharacters([item])); }} />
+        </div>
+      </Sheet>}
+      {picker && profile && <LorebookPicker mode={picker} names={picker === 'primary' ? names : additionalNames} selected={picker === 'primary' ? profile.primaryLorebook ?? '' : profile.extraLorebooks ?? []} onPrimary={onPrimary} onExtras={onExtras} onClose={() => setPicker(null)} onBack={() => { setPicker(null); setOpen(true); }} />}
+    </>;
+  }
   return <details class="rbt-char-section rbt-char-more">
     <summary>{t('更多')}</summary>
     <div class="rbt-char-more-body">

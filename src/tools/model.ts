@@ -7,7 +7,7 @@
  */
 import { t } from '../i18n/i18n';
 import type { ModelChoice } from '../core/cards';
-import { ctx, loaded, runSlash, slashQuote, toast, type Any } from '../st/st';
+import { ctx, loaded, runSlash, slashQuote, type Any } from '../st/st';
 import { track } from '../st/busy';
 import { regexJob } from '../st/regexStore';
 
@@ -247,49 +247,7 @@ export function activeConnection(): { api: string; model: string } {
   return { api: MAIN_API_LABEL[main] ?? (main || 'API'), model };
 }
 
-// --------------------------------------------------- 换预设时模型被换掉 ---
-// 酒馆的「将预设与 API 配置绑定」默认开着：换预设时会把预设文件里存的 API 和模型也换上，
-// 预设里没存模型的话，模型就被清空了，而且什么都不说。这里在换完后对比一下，变了就提示，点一下能换回去。
-
-let quiet = 0;
-
-/** Run a switch the toolbox meant to make (e.g. a card's recommended preset + model): no warning for it. */
+/** Kept as a pass-through for existing preset/model flows. */
 export async function withoutModelGuard<T>(fn: () => Promise<T>): Promise<T> {
-  quiet++;
-  try { return await fn(); } finally { setTimeout(() => { quiet--; }, 1500); }
-}
-
-export function installModelGuard(): void {
-  const c = ctx();
-  const et = c.eventTypes;
-  if (!et?.OAI_PRESET_CHANGED_BEFORE || !et?.OAI_PRESET_CHANGED_AFTER) return;
-  let before: ModelChoice | null = null;
-  c.eventSource.on(et.OAI_PRESET_CHANGED_BEFORE, () => { before = currentModel(); });
-  c.eventSource.on(et.OAI_PRESET_CHANGED_AFTER, () => {
-    const prev = before;
-    before = null;
-    if (!prev?.model || quiet > 0) return;
-    setTimeout(() => {
-      if (quiet > 0) return;
-      const now = currentModel();
-      if (sameModel(prev, now)) return;
-      // 预设里没存模型 → 模型被清空，没法聊天，没人想要这个结果：直接换回原来的，说一声
-      if (!now?.model) {
-        void withoutModelGuard(() => setModel(prev)).then((ok) => {
-          if (ok) toast('info', t('已换回 {model}。这个预设里没存模型，换预设时模型被清空了。', { model: modelLabel(prev) }), t('模型'));
-          else toast('warning', t('模型被清空了，没能自动换回 {model}。请在「API 设置」里选一个模型。', { model: modelLabel(prev) }), t('模型变了'), { timeOut: 15000 });
-        });
-        return;
-      }
-      toast('warning', t('换预设时，模型从 {prev} 换成了 {now}，因为这个预设自己带着模型。点这里换回 {prev}。', { prev: modelLabel(prev), now: modelLabel(now) }), t('模型变了'), {
-        timeOut: 15000,
-        extendedTimeOut: 8000,
-        onclick: () => {
-          void withoutModelGuard(() => setModel(prev)).then((ok) => {
-            toast(ok ? 'success' : 'error', ok ? t('已换回 {model}。', { model: modelLabel(prev) }) : t('没能换回 {model}。请在「API 设置」里选一个模型。', { model: modelLabel(prev) }), t('模型'));
-          });
-        },
-      });
-    }, 400);
-  });
+  return fn();
 }

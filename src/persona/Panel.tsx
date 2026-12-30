@@ -26,6 +26,7 @@ import { shortSaveName } from '../shell/recent';
 import { personaStatus } from '../shell/StatusBar';
 import { bookNames } from '../wi/bridge';
 import { setPeMode } from './mount';
+import { openCharacterProfile } from '../shell/CharacterPanel';
 import { LongField } from '../ui/LongField';
 import { Btn } from '../ui/Btn';
 import { TitleAct } from '../ui/TitleBtn';
@@ -99,7 +100,7 @@ export function PersonaPanel({ embedded, onCard }: { key?: string; embedded?: bo
   useLayoutEffect(() => { const s = embedded ? mainRef.current : scroller(); if (s) s.scrollTop = showDetail ? 0 : listAt.top; }, [id, showDetail]);
   if (phone) {
     return phoneDetail.value && id
-      ? <div class="rbt-pe phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { if (gone(id, next)) phoneDetail.value = false; }} /></div>
+      ? <div class="rbt-pe phone"><PersonaEditor key={id} id={id} onCard={openCharacterProfile} onOpen={select} onGone={(next) => { if (gone(id, next)) phoneDetail.value = false; }} /></div>
       : <div class="rbt-pe phone"><PersonaList ids={ids} onPick={select} nav keep={listAt} stay={stayPick} /></div>;
   }
   return (
@@ -229,6 +230,7 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
   const now = chatPersona();
   const isNow = now === id;
   const img = personaImage(id);
+  const phone = isPhone();
   const target = chatTarget();
   const cards = personaCards(id);
   const locked = !!target && lockedId() === id;
@@ -259,30 +261,33 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
   const use = () => runHere(() => loaded.personas?.setUserAvatar?.(id));
   return (
     <div class="rbt-pe-detail">
-      <div class="rbt-pe-hero">
+      <div class="rbt-pe-hero rbt-mobile-profile-hero">
         <div class="rbt-pe-bg"><div class="rbt-pe-blur" style={{ backgroundImage: `url("${img}")` }} /></div>
         <div class="rbt-pe-hin">
-          <div class="rbt-pe-htx">
-            <h2 class="rbt-pe-name">{personaName(id)}</h2>
+          <div class="rbt-pe-htx rbt-mobile-profile-copy">
+            <h2 class="rbt-pe-name rbt-mobile-profile-name">{personaName(id)}</h2>
             {personaTitle(id) && <div class="rbt-pe-nick">{personaTitle(id)}</div>}
             {(isNow || isGlobal || cards.length > 0 || locked) && (
               <div class="rbt-pe-uses">
                 {isNow && <NowTag big>{t('当前人设')}</NowTag>}
                 {isGlobal && <GlobalTag big>{t('全局人设')}</GlobalTag>}
-                {cards.map((c) => <Tag key={c.avatar} class="big"><img src={thumbnailUrl(c.avatar)} alt="" /><span>{t('绑定：{name}', { name: c.name })}</span></Tag>)}
+                {cards.map((c) => onCard
+                  ? <button key={c.avatar} type="button" class="rbt-pe-hero-link" aria-label={t('打开角色档案：{name}', { name: c.name })} onClick={() => onCard(c.avatar)}><img src={thumbnailUrl(c.avatar)} alt="" /><span>{t('绑定：{name}', { name: c.name })}</span></button>
+                  : <Tag key={c.avatar} class="big"><img src={thumbnailUrl(c.avatar)} alt="" /><span>{t('绑定：{name}', { name: c.name })}</span></Tag>)}
                 {locked && <Tag class="big"><i class="fa-solid fa-lock" aria-hidden="true" /><span>{t('锁定在存档「{name}」', { name: chatName() })}</span></Tag>}
               </div>
             )}
             {!isNow && pu().personas?.[now] !== undefined && <div class="rbt-pe-cur"><img src={personaImage(now)} alt="" />{t('当前人设：{name}', { name: personaName(now) })}</div>}
-            <div class="rbt-pe-acts">
+            <div class="rbt-pe-acts rbt-mobile-profile-actions">
               {now && !isNow && <Btn kind="primary" disabled={busy} onClick={() => void use()}><i class="fa-solid fa-check" aria-hidden="true" /> {t('当前聊天换成这个人设')}</Btn>}
-              <Btn disabled={busy} title={t('没有绑定人设、也没锁定的聊天都用它')} onClick={() => void toggleGlobal()}><i class={`fa-solid ${isGlobal ? 'fa-xmark' : 'fa-crown'}`} aria-hidden="true" /> {isGlobal ? t('取消全局人设') : t('设为全局人设')}</Btn>
-              <Btn disabled={busy} onClick={() => void copy()}><i class="fa-regular fa-copy" aria-hidden="true" /> {t('复制一份')}</Btn>
+              <Btn class="rbt-mobile-profile-primary rbt-mobile-profile-global" disabled={busy} title={t('没有绑定人设、也没锁定的聊天都用它')} onClick={() => void toggleGlobal()}><i class={`fa-solid ${isGlobal ? 'fa-xmark' : 'fa-crown'}`} aria-hidden="true" /> {isGlobal ? t('取消全局人设') : t('设为全局人设')}</Btn>
+              <Btn class="rbt-mobile-profile-duplicate rbt-mobile-profile-spacer" aria-label={t('复制一份')} disabled={busy} onClick={() => void copy()}><i class="fa-regular fa-copy" aria-hidden="true" /><span>{t('复制一份')}</span></Btn>
             </div>
           </div>
-          <div class="rbt-pe-pic">
+          <div class="rbt-pe-pic rbt-mobile-profile-pic">
             <img src={img} alt="" />
-            <button type="button" class="rbt-pe-cam" disabled={busy} onClick={async () => { const p = await pickAvatar(); if (p) await run(() => setPersonaAvatar(id, p)); }}><i class="fa-solid fa-camera" aria-hidden="true" />{t('换头像')}</button>
+            {phone && <button type="button" class="rbt-mobile-profile-icon rbt-mobile-profile-back" aria-label={t('返回')} onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" /></button>}
+            <button type="button" class="rbt-pe-cam rbt-mobile-profile-icon rbt-mobile-profile-camera" aria-label={t('换头像')} disabled={busy} onClick={async () => { const p = await pickAvatar(); if (p) await run(() => setPersonaAvatar(id, p)); }}><i class="fa-solid fa-camera" aria-hidden="true" /><span>{t('换头像')}</span></button>
           </div>
         </div>
       </div>

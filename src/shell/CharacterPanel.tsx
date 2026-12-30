@@ -11,12 +11,14 @@ import { SideRow } from '../ui/SidePanel';
 import { openImport } from '../ui/ImportDialog';
 import { compact, homeActive } from './Shell';
 import { charsTick, createCharacter, createTag, listCharacters, openCharacter, setTagOn, toggleFavorite, duplicateCharacter, type CharItem } from './characters';
-import { openDrawers } from './drawers';
+import { closeDrawer, openDrawer, openDrawers } from './drawers';
 import { characterPortraitUrl, loadCharacterProfile, saveCharacterProfile, setCharacterAvatar, type CharacterProfileData } from './characterProfile';
 import { CharacterProfileActions, CharacterTokenCount } from './CharacterProfileActions';
 
 const selectedAvatar = signal('');
 const phoneDetail = signal(false);
+const requestedProfile = signal('');
+const profileOverride = signal('');
 
 function currentAvatar(): string {
   return homeActive.value ? '' : String(currentCharacter()?.avatar ?? '');
@@ -25,8 +27,23 @@ function currentAvatar(): string {
 export function resetCharacterView(): void {
   const avatar = currentAvatar();
   const first = listCharacters().find((item) => item.kind === 'character')?.ref ?? '';
-  selectedAvatar.value = avatar || first;
-  phoneDetail.value = !!avatar;
+  const requested = requestedProfile.value;
+  requestedProfile.value = '';
+  profileOverride.value = requested;
+  selectedAvatar.value = requested || avatar || first;
+  phoneDetail.value = !!requested || !!avatar;
+}
+
+export function openCharacterProfile(avatar: string): void {
+  closeDrawer('persona');
+  if (!openDrawers.value.includes('characters')) {
+    requestedProfile.value = avatar;
+    openDrawer('characters');
+    return;
+  }
+  profileOverride.value = avatar;
+  selectedAvatar.value = avatar;
+  phoneDetail.value = true;
 }
 
 function CharacterLibrary({ current, onPick }: { current: string; onPick: (item: CharItem) => void }) {
@@ -49,7 +66,7 @@ function CharacterLibrary({ current, onPick }: { current: string; onPick: (item:
   </aside>;
 }
 
-function CharacterEditor({ item, onBack }: { item: CharItem; onBack?: () => void }) {
+function CharacterEditor({ item, onBack, phoneChat = false }: { item: CharItem; onBack?: () => void; phoneChat?: boolean }) {
   const [profile, setProfile] = useState<CharacterProfileData | null>(null);
   const [saved, setSaved] = useState<CharacterProfileData | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,26 +117,33 @@ function CharacterEditor({ item, onBack }: { item: CharItem; onBack?: () => void
   const portrait = compact.value && item.ref !== 'none' ? characterPortraitUrl(item.ref) : item.thumb;
   return <>
     <div class="rbt-char-profile">
-      {onBack && <button type="button" class="rbt-char-back" onClick={onBack}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有角色')}</button>}
-      <header class="rbt-char-hero">
+      <header class="rbt-char-hero rbt-mobile-profile-hero">
         <div class="rbt-char-hero-bg" aria-hidden="true"><img src={item.thumb} alt="" /></div>
-        <div class="rbt-char-hero-copy">
-          <h2>{profile?.name || item.name}</h2>
+        <div class="rbt-char-hero-copy rbt-mobile-profile-copy">
+          <h2 class="rbt-mobile-profile-name">{profile?.name || item.name}</h2>
           {profile && <CharacterTokenCount profile={profile} />}
-          <div class="rbt-char-hero-actions">
-            {homeActive.value && <Btn kind="primary" onClick={() => { void openCharacter(item); }}><i class="fa-solid fa-comments" aria-hidden="true" /> {t('打开聊天')}</Btn>}
-            <Btn onClick={() => { void toggleFavorite(fresh); }}><i class={`fa-solid ${fresh.fav ? 'fa-thumbtack' : 'fa-star'}`} aria-hidden="true" /> {fresh.fav ? t('取消置顶') : t('置顶@@角色')}</Btn>
-            <Btn onClick={() => { void duplicateCharacter(fresh); }}><i class="fa-regular fa-copy" aria-hidden="true" /> {t('复制一份')}</Btn>
+          <div class="rbt-char-hero-actions rbt-mobile-profile-actions">
+            {phoneChat && <CharacterProfileActions item={fresh} disabled={busy || avatarBusy} inChat={currentAvatar() === item.ref} profile={profile} phoneChat chatProfile onPrimary={(value) => update('primaryLorebook', value)} onExtras={(value) => update('extraLorebooks', value)} />}
+            {!phoneChat && homeActive.value && <Btn kind="primary" class="rbt-mobile-profile-primary" onClick={() => { void openCharacter(item); }}><i class="fa-solid fa-comments" aria-hidden="true" /> {t('打开聊天')}</Btn>}
+            {compact.value ? <>
+                <button type="button" class={`rbt-mobile-profile-icon${phoneChat || homeActive.value ? ' rbt-mobile-profile-spacer' : ''}`} aria-label={fresh.fav ? t('取消置顶') : t('置顶@@角色')} onClick={() => { void toggleFavorite(fresh); }}><i class="fa-solid fa-thumbtack" aria-hidden="true" /></button>
+                <button type="button" class="rbt-mobile-profile-icon" aria-label={t('复制一份')} onClick={() => { void duplicateCharacter(fresh); }}><i class="fa-regular fa-copy" aria-hidden="true" /></button>
+              </> : <>
+                <Btn onClick={() => { void toggleFavorite(fresh); }}><i class={`fa-solid ${fresh.fav ? 'fa-thumbtack' : 'fa-star'}`} aria-hidden="true" /> {fresh.fav ? t('取消置顶') : t('置顶@@角色')}</Btn>
+                <Btn onClick={() => { void duplicateCharacter(fresh); }}><i class="fa-regular fa-copy" aria-hidden="true" /> {t('复制一份')}</Btn>
+              </>}
+            {compact.value && !phoneChat && homeActive.value && <CharacterProfileActions item={fresh} disabled={busy || avatarBusy} inChat={currentAvatar() === item.ref} profile={profile} phoneChat onPrimary={(value) => update('primaryLorebook', value)} onExtras={(value) => update('extraLorebooks', value)} />}
           </div>
         </div>
-        <div class="rbt-char-hero-pic">
+        <div class="rbt-char-hero-pic rbt-mobile-profile-pic">
           <img class="rbt-char-hero-img" src={portrait} alt="" />
-          <Btn class="rbt-char-camera" disabled={busy || avatarBusy} onClick={() => { void changeAvatar(); }}>
-            <i class="fa-solid fa-camera" aria-hidden="true" /> {t('换头像')}
-          </Btn>
+          {onBack && <button type="button" class="rbt-mobile-profile-icon rbt-mobile-profile-back" aria-label={t('返回')} onClick={onBack}><i class="fa-solid fa-chevron-left" aria-hidden="true" /></button>}
+          {compact.value
+            ? <button type="button" class="rbt-mobile-profile-icon rbt-mobile-profile-camera" aria-label={t('换头像')} disabled={busy || avatarBusy} onClick={() => { void changeAvatar(); }}><i class="fa-solid fa-camera" aria-hidden="true" /></button>
+            : <Btn class="rbt-char-camera" aria-label={t('换头像')} disabled={busy || avatarBusy} onClick={() => { void changeAvatar(); }}><i class="fa-solid fa-camera" aria-hidden="true" /> {t('换头像')}</Btn>}
         </div>
       </header>
-      <CharacterProfileActions item={fresh} disabled={busy || avatarBusy} inChat={currentAvatar() === item.ref} profile={profile} onPrimary={(value) => update('primaryLorebook', value)} onExtras={(value) => update('extraLorebooks', value)} />
+      {!phoneChat && <CharacterProfileActions item={fresh} disabled={busy || avatarBusy} inChat={currentAvatar() === item.ref} profile={profile} onPrimary={(value) => update('primaryLorebook', value)} onExtras={(value) => update('extraLorebooks', value)} />}
       {loadError ? <div class="rbt-char-empty">{t('没能读取角色卡。请刷新页面再试。')}</div>
         : !profile ? <div class="rbt-char-empty">{t('正在读取…')}</div>
           : <>
@@ -180,20 +204,21 @@ function CharacterPanel() {
   void charsTick.value;
   void compact.value;
   const avatar = currentAvatar();
-  const selected = avatar || selectedAvatar.value;
+  const selected = profileOverride.value || avatar || selectedAvatar.value;
   const item = listCharacters().find((entry) => entry.kind === 'character' && entry.ref === selected);
   const phone = compact.value;
   const chatOnly = !homeActive.value;
   const showLibrary = !chatOnly && (!phone || !phoneDetail.value || !item);
   const showProfile = !phone || !showLibrary;
   const pick = (next: CharItem) => {
+    profileOverride.value = '';
     selectedAvatar.value = next.ref;
     if (phone) phoneDetail.value = true;
   };
   return <div class={`rbt-char-panel ${phone ? 'phone' : ''} ${chatOnly ? 'chat' : 'home'}`}>
     {showLibrary && <CharacterLibrary current={selected} onPick={pick} />}
     {showProfile && <main class="rbt-char-main">
-      {item ? <CharacterEditor key={item.ref} item={item} onBack={phone && !chatOnly ? () => { phoneDetail.value = false; } : undefined} /> : <div class="rbt-char-empty">{t('选择角色')}</div>}
+      {item ? <CharacterEditor key={item.ref} item={item} phoneChat={phone && chatOnly} onBack={phone && !chatOnly ? () => { phoneDetail.value = false; } : undefined} /> : <div class="rbt-char-empty">{t('选择角色')}</div>}
     </main>}
   </div>;
 }

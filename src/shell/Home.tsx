@@ -3,7 +3,7 @@
  * 左栏只放最近的聊天；挑角色、新建 / 导入都在这里。
  */
 import { sharpImage, sharpNow, sharpRev } from './sharpImg';
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, ComponentType, JSX } from 'preact';
 import { t } from '../i18n/i18n';
 import { matchSearch } from '../core/text';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -51,11 +51,11 @@ const SORT_KEY = 'rbt-shell-char-sort';
 const VIEW_KEY = 'rbt-shell-char-view';
 type HomeView = 'grid' | 'list';
 const HOME_BG_KEY = 'rbt-shell-home-background';
-type HomePalette = { cardBorder: string; pinnedBorder: string; portraitFade: string; actionStart: string; actionEnd: string; actionText: string; button: string; buttonBorder: string; pinned: string; title: string; meta: string; preview: string };
+type HomePalette = { cardBorder: string; pinnedBorder: string; portraitFade: string; actionStart: string; actionEnd: string; actionText: string; button: string; buttonBorder: string; pinned: string; title: string; meta: string; preview: string; homeTitleStart: string; homeTitleEnd: string };
 const DEFAULT_HOME_PALETTE: HomePalette = {
   cardBorder: '#4a3858', pinnedBorder: '#e3a3ba', portraitFade: '#160e20',
   actionStart: '#f2b4cb', actionEnd: '#c9a2f0', actionText: '#23101f', button: '#2a2038', buttonBorder: '#5a4468',
-  pinned: '#f2b4cb', title: '#ffd7e5', meta: '#cdb4ff', preview: '#e4d9ee',
+  pinned: '#f2b4cb', title: '#ffd7e5', meta: '#cdb4ff', preview: '#e4d9ee', homeTitleStart: '#f2b4cb', homeTitleEnd: '#c9a2f0',
 };
 const HOME_PALETTE_FIELDS: { key: keyof HomePalette; label: string }[] = [
   { key: 'cardBorder', label: '卡片边框' }, { key: 'pinnedBorder', label: '置顶卡片边框' },
@@ -63,12 +63,175 @@ const HOME_PALETTE_FIELDS: { key: keyof HomePalette; label: string }[] = [
   { key: 'meta', label: '时间和消息数' }, { key: 'preview', label: '聊天预览' },
   { key: 'portraitFade', label: '立绘底部渐隐颜色' },
   { key: 'button', label: '普通按钮底色' }, { key: 'buttonBorder', label: '普通按钮边框' },
-  { key: 'actionStart', label: '强调渐变（起点）' }, { key: 'actionEnd', label: '强调渐变（终点）' },
-  { key: 'actionText', label: '强调文字' },
+  { key: 'actionText', label: '强调文字' }, { key: 'actionStart', label: '强调渐变（起点）' },
+  { key: 'actionEnd', label: '强调渐变（终点）' }, { key: 'homeTitleStart', label: '首页标题渐变（起点）' },
+  { key: 'homeTitleEnd', label: '首页标题渐变（终点）' },
 ];
 type HomeBackground = { mode: 'theme' | 'solid' | 'image'; color: string; image: string; dim: number; blur: number; cardColor: string; cardOpacity: number; palette: HomePalette };
 type HomeBackgroundPatch = Partial<Omit<HomeBackground, 'palette'>> & { palette?: Partial<HomePalette> };
 const DEFAULT_HOME_BG: HomeBackground = { mode: 'theme', color: '#171522', image: '', dim: 0, blur: 0, cardColor: '', cardOpacity: 92, palette: DEFAULT_HOME_PALETTE };
+type PickerElement = HTMLElement & { opened: boolean };
+type PickerProps = JSX.HTMLAttributes<PickerElement> & {
+  color: string;
+  'popup-position'?: 'left' | 'right';
+  'button-width'?: string;
+  'button-height'?: string;
+  'button-padding'?: string;
+};
+const ToolcoolColorPicker = 'toolcool-color-picker' as unknown as ComponentType<PickerProps>;
+
+function HomePickerSwatch({ color, label, popupPosition = 'left', onChange, onOpen, buttonSize = '32px' }: {
+  color: string;
+  label: string;
+  popupPosition?: 'left' | 'right';
+  onChange: (color: string) => void;
+  onOpen?: () => void;
+  buttonSize?: string;
+}) {
+  const pickerRef = useRef<PickerElement>(null);
+  const portalRef = useRef<HTMLElement | null>(null);
+  const stopTrackingRef = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => {
+    pickerRef.current?.setAttribute('color', color);
+  }, [color]);
+  useEffect(() => () => {
+    stopTrackingRef.current?.();
+    portalRef.current?.remove();
+  }, []);
+  useEffect(() => {
+    const picker = pickerRef.current;
+    if (!picker) return;
+    const changed = (event: Event) => {
+      const hex = (event as CustomEvent<{ hex?: string }>).detail?.hex;
+      if (/^#[\da-f]{6}$/i.test(hex ?? '')) onChange(hex!.toUpperCase());
+    };
+    picker.addEventListener('change', changed);
+    return () => picker.removeEventListener('change', changed);
+  }, [onChange]);
+  const keepPopupVisible = () => {
+    window.setTimeout(() => {
+      const picker = pickerRef.current;
+      if (!picker) return;
+      if (!picker.opened) {
+        portalRef.current?.remove();
+        portalRef.current = null;
+        stopTrackingRef.current?.();
+        stopTrackingRef.current = undefined;
+        picker.style.removeProperty('position');
+        picker.style.removeProperty('z-index');
+        return;
+      }
+      onOpen?.();
+      const panel = picker.closest<HTMLElement>('.rbt-home-bg-popover');
+      const popupHost = picker.shadowRoot?.querySelector<HTMLElement>('toolcool-color-picker-popup');
+      if (!panel || !popupHost) return;
+      if (!popupHost.shadowRoot?.querySelector<HTMLElement>('.popup')) return;
+      if (portalRef.current !== popupHost) {
+        portalRef.current?.remove();
+        portalRef.current = popupHost;
+        for (const variable of ['--tool-cool-color-picker-popup-bg', '--tool-cool-color-picker-popup-border-color', '--tool-cool-color-picker-popup-width', '--tool-cool-color-picker-field-border-color', '--tool-cool-color-picker-field-label-color']) {
+          const value = getComputedStyle(picker).getPropertyValue(variable);
+          if (value) popupHost.style.setProperty(variable, value);
+        }
+        document.body.append(popupHost);
+        const closeOutside = (event: MouseEvent) => {
+          const target = event.target as Node;
+          if (picker.contains(target) || popupHost.contains(target)) return;
+          picker.opened = false;
+          popupHost.remove();
+          portalRef.current = null;
+          stopTrackingRef.current?.();
+          stopTrackingRef.current = undefined;
+        };
+        const closeEscape = (event: KeyboardEvent) => {
+          if (event.key !== 'Escape') return;
+          picker.opened = false;
+          popupHost.remove();
+          portalRef.current = null;
+          stopTrackingRef.current?.();
+          stopTrackingRef.current = undefined;
+        };
+        const place = () => {
+          if (portalRef.current !== popupHost || !picker.opened || !picker.isConnected) return;
+          const popup = popupHost.shadowRoot?.querySelector<HTMLElement>('.popup');
+          if (!popup) return;
+          const viewport = window.visualViewport;
+          const viewportLeft = viewport?.offsetLeft ?? 0;
+          const viewportTop = viewport?.offsetTop ?? 0;
+          const panelRect = panel.getBoundingClientRect();
+          const anchor = picker.getBoundingClientRect();
+          const minLeft = Math.max(panelRect.left + panel.clientLeft + 8, viewportLeft + 8);
+          const maxRight = Math.min(panelRect.right - panel.clientLeft - 8, viewportLeft + (viewport?.width ?? window.innerWidth) - 8);
+          const minTop = Math.max(panelRect.top + panel.clientTop + 8, viewportTop + 8);
+          const maxBottom = Math.min(panelRect.bottom - panel.clientTop - 8, viewportTop + (viewport?.height ?? window.innerHeight) - 8);
+          const popupWidth = Math.min(232, maxRight - minLeft);
+          if (popupWidth <= 0) return;
+          popupHost.style.setProperty('position', 'fixed', 'important');
+          popupHost.style.setProperty('display', 'block', 'important');
+          popupHost.style.setProperty('z-index', '9999', 'important');
+          popupHost.style.setProperty('right', 'auto', 'important');
+          popup.style.setProperty('position', 'relative', 'important');
+          popup.style.setProperty('top', '0', 'important');
+          popup.style.setProperty('left', '0', 'important');
+          popup.style.setProperty('right', 'auto', 'important');
+          popup.style.setProperty('box-sizing', 'content-box', 'important');
+          popup.style.setProperty('width', '214px', 'important');
+          popup.style.setProperty('max-height', 'none', 'important');
+          popup.style.setProperty('overflow', 'visible', 'important');
+          popup.style.setProperty('z-index', '9999', 'important');
+          const naturalWidth = popup.offsetWidth;
+          const naturalHeight = popup.offsetHeight;
+          const availableHeight = Math.max(1, maxBottom - minTop);
+          const scaleX = Math.min(1, popupWidth / naturalWidth);
+          const scaleY = Math.min(1, availableHeight / naturalHeight);
+          const renderedWidth = naturalWidth * scaleX;
+          const popupHeight = naturalHeight * scaleY;
+          popupHost.style.setProperty('width', `${naturalWidth}px`, 'important');
+          popupHost.style.setProperty('height', `${naturalHeight}px`, 'important');
+          popupHost.style.setProperty('transform-origin', 'top left', 'important');
+          popupHost.style.setProperty('transform', `scale(${scaleX}, ${scaleY})`, 'important');
+          const preferredLeft = anchor.left + anchor.width / 2 > (minLeft + maxRight) / 2 ? anchor.right - renderedWidth : anchor.left;
+          const left = Math.max(minLeft, Math.min(preferredLeft, maxRight - renderedWidth));
+          const below = anchor.bottom;
+          const above = anchor.top - popupHeight;
+          const top = below + popupHeight <= maxBottom ? below
+            : above >= minTop ? above
+              : Math.max(minTop, Math.min(below, maxBottom - popupHeight));
+          popupHost.style.setProperty('left', `${left}px`, 'important');
+          popupHost.style.setProperty('top', `${top}px`, 'important');
+        };
+        const viewportEvents = window.visualViewport;
+        stopTrackingRef.current = () => {
+          document.removeEventListener('mousedown', closeOutside, true);
+          document.removeEventListener('keydown', closeEscape, true);
+          panel.removeEventListener('scroll', place);
+          window.removeEventListener('resize', place);
+          viewportEvents?.removeEventListener('resize', place);
+          viewportEvents?.removeEventListener('scroll', place);
+        };
+        document.addEventListener('mousedown', closeOutside, true);
+        document.addEventListener('keydown', closeEscape, true);
+        panel.addEventListener('scroll', place, { passive: true });
+        window.addEventListener('resize', place);
+        viewportEvents?.addEventListener('resize', place);
+        viewportEvents?.addEventListener('scroll', place);
+        place();
+      }
+    }, 0);
+  };
+  return <ToolcoolColorPicker
+    ref={pickerRef}
+    color={color}
+    aria-label={label}
+    title={label}
+    class="rbt-home-color-picker"
+    popup-position={popupPosition}
+    button-width={buttonSize}
+    button-height={buttonSize}
+    button-padding="3px"
+    onClick={keepPopupVisible}
+  />;
+}
 
 function readHomePalette(value: unknown): HomePalette {
   const stored = value && typeof value === 'object' ? value as Partial<HomePalette> : {};
@@ -171,7 +334,7 @@ function NewMenu() {
   const run = (fn: () => void) => () => { setOpen(false); fn(); };
   return (
     <div class="rbt-home-new" ref={ref}>
-      <button type="button" class={'rbt-home-btn' + (open ? ' active' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" class={'rbt-home-btn rbt-home-new-action' + (open ? ' active' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <i class="fa-solid fa-plus" /> {t('新建')} <i class="fa-solid fa-chevron-down rbt-home-new-chev" />
       </button>
       {open && (
@@ -324,9 +487,10 @@ function Card({ it, chat, list, managing, selected, onSelect }: { it: CharItem; 
   );
 }
 
-function HomeBackgroundSettings({ value, onChange: update }: { value: HomeBackground; onChange: (patch: HomeBackgroundPatch) => void }) {
+function HomeBackgroundSettings({ value, onChange: update, onSave, onRevert }: { value: HomeBackground; onChange: (patch: HomeBackgroundPatch) => void; onSave: () => void; onRevert: () => void }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
+  const [selectedPalette, setSelectedPalette] = useState<keyof HomePalette>('cardBorder');
   const fileRef = useRef<HTMLInputElement>(null);
   const updatePalette = (key: keyof HomePalette, color: string) => update({ palette: { [key]: color } });
   return <div class="rbt-home-bg-settings">
@@ -335,7 +499,7 @@ function HomeBackgroundSettings({ value, onChange: update }: { value: HomeBackgr
       <label>{t('背景样式')}<select value={value.mode} onChange={(e) => update({ mode: (e.currentTarget as HTMLSelectElement).value as HomeBackground['mode'] })}>
         <option value="theme">{t('跟随主题')}</option><option value="solid">{t('纯色')}</option><option value="image">{t('自定义图片')}</option>
       </select></label>
-      {value.mode === 'solid' && <label>{t('背景颜色')}<input type="color" value={value.color} onInput={(e) => update({ color: (e.currentTarget as HTMLInputElement).value })} /></label>}
+      {value.mode === 'solid' && <label>{t('背景颜色')}<HomePickerSwatch color={value.color} label={t('背景颜色')} popupPosition="right" buttonSize="40px" onChange={(color) => update({ color })} /></label>}
       {value.mode === 'image' && <div class="rbt-home-bg-file">
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => {
           const file = (e.currentTarget as HTMLInputElement).files?.[0];
@@ -349,20 +513,24 @@ function HomeBackgroundSettings({ value, onChange: update }: { value: HomeBackgr
       </div>}
       <label>{t('变暗')} <span>{value.dim}%</span><input type="range" min="0" max="80" value={value.dim} onInput={(e) => update({ dim: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
       <label>{t('模糊')} <span>{value.blur}px</span><input type="range" min="0" max="24" value={value.blur} onInput={(e) => update({ blur: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
-      <label>{t('列表底色')}<span class="rbt-home-card-color"><input type="color" value={value.cardColor || '#171522'} onInput={(e) => update({ cardColor: (e.currentTarget as HTMLInputElement).value })} /><button type="button" title={t('跟随主题')} aria-label={t('跟随主题')} onClick={() => update({ cardColor: '' })}><i class="fa-solid fa-rotate-left" /></button></span></label>
+      <label>{t('列表底色')}<span class="rbt-home-card-color"><HomePickerSwatch color={value.cardColor || '#171522'} label={t('列表底色')} popupPosition="right" buttonSize="32px" onChange={(color) => update({ cardColor: color })} /><button type="button" title={t('跟随主题')} aria-label={t('跟随主题')} onClick={() => update({ cardColor: '' })}><i class="fa-solid fa-rotate-left" /></button></span></label>
       <label>{t('列表底色不透明度')} <span>{value.cardOpacity}%</span><input type="range" min="0" max="100" value={value.cardOpacity} onInput={(e) => update({ cardOpacity: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
       <details class="rbt-home-palette-details">
         <summary>{t('首页配色')}</summary>
         <div class="rbt-home-palette-grid">
-          {HOME_PALETTE_FIELDS.map(({ key, label }) => <label class="rbt-home-palette-swatch" key={key}>
-            <span>{t(label)}</span>
-            <input type="color" value={value.palette[key]} aria-label={t(label)} onInput={(e) => updatePalette(key, (e.currentTarget as HTMLInputElement).value)} />
-          </label>)}
+          {HOME_PALETTE_FIELDS.map(({ key, label }, index) => <div class={`rbt-home-palette-swatch${selectedPalette === key ? ' selected' : ''}`} key={key}>
+            <button type="button" class="rbt-home-palette-name" aria-pressed={selectedPalette === key} onClick={() => setSelectedPalette(key)}>{t(label)}</button>
+            <HomePickerSwatch color={value.palette[key]} label={t(label)} popupPosition={index % 2 ? 'right' : 'left'} onOpen={() => setSelectedPalette(key)} onChange={(color) => {
+              setSelectedPalette(key);
+              updatePalette(key, color);
+            }} />
+          </div>)}
         </div>
-        <button type="button" class="rbt-home-palette-reset" onClick={() => update({ palette: DEFAULT_HOME_PALETTE })}>
-          <i class="fa-solid fa-rotate-left" aria-hidden="true" /> {t('恢复默认首页配色')}
+        <button type="button" class="rbt-home-palette-reset" onClick={onRevert}>
+          <i class="fa-solid fa-rotate-left" aria-hidden="true" /> {t('还原首页配色')}
         </button>
       </details>
+      <button type="button" class="rbt-home-settings-save" onClick={onSave}><i class="fa-solid fa-floppy-disk" aria-hidden="true" /> {t('保存首页设置')}</button>
     </section>}
   </div>;
 }
@@ -485,13 +653,13 @@ export function HomeGallery() {
     const unsubscribe = sync.subscribe(setPreferences);
     const refresh = () => { if (!document.hidden) void sync.refresh(); };
     refresh();
-    const timer = window.setInterval(refresh, 10000);
     document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
     window.addEventListener('online', refresh);
     return () => {
       unsubscribe();
-      window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
       window.removeEventListener('online', refresh);
     };
   }, [sync]);
@@ -499,9 +667,9 @@ export function HomeGallery() {
   const sort = storedSort === 'name' || storedSort === 'added' || storedSort === 'chats' ? storedSort : 'recent';
   const view = preferences.view === 'list' ? 'list' : 'grid';
   const homeBackground = useMemo(() => readHomeBackground(preferences.background), [preferences.background]);
-  const setSort = (value: CharSort) => { sync.update({ sort: value }); setN(HOME_STEP); };
-  const setView = (value: HomeView) => sync.update({ view: value });
-  const updateHomeBackground = (background: HomeBackgroundPatch) => sync.update({ background });
+  const setSort = (value: CharSort) => { sync.preview({ sort: value }); setN(HOME_STEP); };
+  const setView = (value: HomeView) => sync.preview({ view: value });
+  const updateHomeBackground = (background: HomeBackgroundPatch) => sync.preview({ background });
   const [managing, setManaging] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   // 整理角色列表要把每张卡看一遍；搜索框每打一个字都会重画，所以只在角色数据变了时重算
@@ -573,6 +741,7 @@ export function HomeGallery() {
       '--rbt-home-final-card-border': homeBackground.palette.cardBorder,
       '--rbt-home-final-pinned-border': homeBackground.palette.pinnedBorder,
       '--rbt-home-final-action': `linear-gradient(135deg, ${homeBackground.palette.actionStart}, ${homeBackground.palette.actionEnd})`,
+      '--rbt-home-final-title-gradient': `linear-gradient(90deg, ${homeBackground.palette.homeTitleStart}, ${homeBackground.palette.homeTitleEnd})`,
       '--rbt-home-final-action-text': homeBackground.palette.actionText,
       '--rbt-home-final-button': homeBackground.palette.button,
       '--rbt-home-final-button-border': homeBackground.palette.buttonBorder,
@@ -588,9 +757,9 @@ export function HomeGallery() {
       <div class="rbt-home-inner">
       <header class="rbt-home-head">
         <div class="rbt-home-title-row">
-          <h1>{t('角色')} <small>{all.length}</small></h1>
+          <h1><span class="rbt-home-title-text">{t('角色')}</span> <small>{all.length}</small></h1>
           {!managing && <div class="rbt-home-actions">
-            <HomeBackgroundSettings value={homeBackground} onChange={updateHomeBackground} />
+            <HomeBackgroundSettings value={homeBackground} onChange={updateHomeBackground} onSave={sync.savePreview} onRevert={sync.revertBackgroundPalette} />
             {!phone && importAction}
             <NewMenu />
           </div>}

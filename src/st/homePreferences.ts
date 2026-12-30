@@ -43,7 +43,9 @@ async function write(preferences: HomePreferences): Promise<void> {
 }
 
 export function createHomeSync(initial: HomePreferences) {
+  let committed = initial;
   let current = initial;
+  let preview: HomePreferences | undefined;
   let pending: HomePreferences | undefined;
   let running = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -68,9 +70,10 @@ export function createHomeSync(initial: HomePreferences) {
       const remote = await read();
       sent = pending;
       pending = undefined;
-      const settings = sent ? merge(remote ?? current, sent) : remote ?? current;
-      if (sent || (!remote && Object.keys(settings).length)) await write(settings);
-      publish(pending ? merge(settings, pending) : settings);
+      const settings = sent ? merge(remote ?? committed, sent) : remote ?? committed;
+      if (sent) await write(settings);
+      committed = pending ? merge(settings, pending) : settings;
+      publish(preview ? merge(committed, preview) : committed);
       if (pending) schedule();
     } catch (error) {
       if (sent) pending = pending ? merge(sent, pending) : sent;
@@ -82,8 +85,35 @@ export function createHomeSync(initial: HomePreferences) {
 
   function update(patch: HomePreferences) {
     pending = merge(pending ?? {}, patch);
-    publish(merge(current, patch));
+    committed = merge(committed, patch);
+    publish(preview ? merge(committed, preview) : committed);
     schedule();
+  }
+
+  function previewUpdate(patch: HomePreferences) {
+    preview = merge(preview ?? {}, patch);
+    publish(merge(committed, preview));
+  }
+
+  function savePreview() {
+    if (!preview) return;
+    pending = merge(pending ?? {}, preview);
+    committed = merge(committed, preview);
+    preview = undefined;
+    publish(committed);
+    schedule();
+  }
+
+  function revertBackgroundPalette() {
+    if (!preview?.background?.palette) return;
+    const remaining = { ...preview.background };
+    delete remaining.palette;
+    if (Object.keys(remaining).length) preview = { ...preview, background: remaining };
+    else {
+      const { background: _background, ...rest } = preview;
+      preview = Object.keys(rest).length ? rest : undefined;
+    }
+    publish(preview ? merge(committed, preview) : committed);
   }
 
   function subscribe(apply: (settings: HomePreferences) => void) {
@@ -92,5 +122,5 @@ export function createHomeSync(initial: HomePreferences) {
     return () => { listeners.delete(apply); };
   }
 
-  return { refresh, update, subscribe, get: () => current };
+  return { refresh, update, preview: previewUpdate, savePreview, revertBackgroundPalette, subscribe, get: () => current };
 }
