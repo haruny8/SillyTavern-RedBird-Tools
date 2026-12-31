@@ -917,6 +917,11 @@ label.rbt-imp-top { cursor: pointer; }
 /* 竖排里滑条会被压扁 */
 .rbt-look-mask > .rbt-ruler { flex: none; }
 .rbt-look-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.rbt-panel-color { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; }
+input.rbt-panel-hex { flex: 1; width: 100%; min-width: 0; font-family: var(--rbd-mono); text-transform: uppercase; }
+.rbt-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rbt-panel-save, .rbt-panel-reset { align-self: flex-start; }
+.rbt-panel-save:disabled { opacity: 0.5; cursor: default; }
 .rbt-look-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 14px; color: var(--t1); cursor: pointer; }
 /* 「自定义」：点开才看到下面的设置，右边写着能调什么 */
 button.rbt-look-fold { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; margin: -4px 0; font-size: 14px; color: var(--t1); cursor: pointer; }
@@ -979,6 +984,12 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
   .rbt-look-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .rbt-look-k { min-height: 20px; }
   .rbt-look-dots { gap: 10px; }
+  .rbt-panel-color { gap: 12px; }
+  .rbt-panel-color > .rbt-accent-dot { flex: none; }
+  .rbt-panel-color > .rbt-panel-hex { flex: 1; min-width: 0; }
+  .rbt-panel-toggle { min-height: 44px; }
+  .rbt-panel-actions > .rbt-btn { min-height: 40px; }
+  .rbt-look-set .rbt-ruler { touch-action: none; }
 }
 /* 主题的几个关键颜色，叠在一起的小圆点 */
 .rbt-swatches { display: inline-flex; align-items: center; margin-left: 8px; }

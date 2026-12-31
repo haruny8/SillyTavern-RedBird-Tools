@@ -316,6 +316,8 @@ export interface RbtSettings {
   accentCustom?: string;
   /** Which built-in look: dark / light / warm. */
   lookId?: string;
+  /** Global top-bar and sidebar styling. Theme-derived colors stay unset until the user picks one. */
+  panelStyle?: PanelStyleSettings;
   /** 开红鸟美化时把酒馆的「自定义 CSS」开关关掉了：关红鸟美化、换成别的美化时要打开 */
   cssPaused?: boolean;
   /** 红鸟自带美化里对白（引号里的话）的颜色 id（core/quote.ts）。没有 = 默认的柔橙，none = 不上色。 */
@@ -410,6 +412,19 @@ export interface EnvProfile {
 export interface Baseline {
   avatar: string;
   items: Record<string, { before: unknown; after: unknown }>;
+}
+
+export interface PanelStyleSettings {
+  gradient?: boolean;
+  same?: boolean;
+  topColor?: string;
+  bottomColor?: string;
+  topBarTopColor?: string;
+  topBarBottomColor?: string;
+  sidebarTopColor?: string;
+  sidebarBottomColor?: string;
+  glowColor?: string;
+  glowIntensity?: number;
 }
 
 export function settings(): RbtSettings {

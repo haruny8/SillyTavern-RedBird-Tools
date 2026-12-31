@@ -9,7 +9,7 @@ import { ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../co
 import { t } from '../../i18n/i18n';
 import { bgImage, bgMaskNow, cssImage } from '../../look/bgShade';
 import { currentChatBg, globalBg, loadGlobalBg } from '../../look/chatBg';
-import { ACCENTS, accentColor, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, lookShown, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setAccentColor, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
+import { ACCENTS, accentColor, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, lookShown, panelStyle, panelStyleIsDirty, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, resetPanelStyle, savePanelStyle, setAccent, setAccentColor, setBgMask, setPanelStyle, setPanelStyleSame, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
 import { openDrawer, openDrawerAt } from '../../shell/drawers';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, shellOn } from '../../shell/Shell';
@@ -22,6 +22,8 @@ import { Section } from './parts';
 import { Popup, type Opt } from './setupParts';
 import { openGlobal } from '../views';
 import { openChatBg } from './CardPage';
+import { Btn } from '../Btn';
+import { TextInput } from '../Field';
 
 /** 几个关键颜色的小色块：面板底色、正文、斜体、引号。 */
 export function Swatches({ t, big }: { t: StTheme; big?: boolean }) {
@@ -208,6 +210,63 @@ function FontScaleRow() {
   );
 }
 
+function PanelColorRow({ label, value, onChange }: { label: string; value: string; onChange: (color: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const focused = useRef(false);
+  useEffect(() => { if (!focused.current) setDraft(value); }, [value]);
+  const commit = (raw: string) => {
+    const hex = raw.trim().replace(/^#/, '');
+    if (/^[\da-f]{6}$/i.test(hex)) onChange(`#${hex.toLowerCase()}`);
+  };
+  const color = draft.trim().replace(/^#/, '');
+  const valid = /^[\da-f]{6}$/i.test(color);
+  const displayed = valid ? `#${color.toLowerCase()}` : value;
+  return (
+    <LookRow k={label}>
+      <div class="rbt-panel-color">
+        <label class="rbt-accent-dot rbt-dot-any on" title={label} style={{ '--c': value }}>
+          <input type="color" value={value} aria-label={label} onInput={(e) => { const next = (e.currentTarget as HTMLInputElement).value; setDraft(next); onChange(next); }} />
+        </label>
+        <TextInput class="rbt-panel-hex" value={draft} aria-label={`${label} hex`} inputMode="text" spellcheck={false} onFocus={() => { focused.current = true; }} onInput={(e) => { const next = (e.currentTarget as HTMLInputElement).value; setDraft(next); commit(next); }} onBlur={() => { focused.current = false; if (!valid) setDraft(value); else setDraft(displayed); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }} />
+      </div>
+    </LookRow>
+  );
+}
+
+function PanelStyleRows() {
+  const style = panelStyle.value;
+  const setColor = (key: 'topColor' | 'bottomColor' | 'topBarTopColor' | 'topBarBottomColor' | 'sidebarTopColor' | 'sidebarBottomColor' | 'glowColor', color: string) => setPanelStyle({ [key]: color });
+  return <>
+    <label class="rbt-look-toggle rbt-panel-toggle">
+      <span>{t('面板渐变')}</span>
+      <Toggle checked={style.gradient} onChange={(gradient) => setPanelStyle({ gradient })} title={t('面板渐变')} />
+    </label>
+    {style.gradient && <>
+      <label class="rbt-look-toggle rbt-panel-toggle">
+        <span>{t('两处用同一组颜色')}</span>
+        <Toggle checked={style.same} onChange={setPanelStyleSame} title={t('两处用同一组颜色')} />
+      </label>
+      {style.same ? <>
+        <PanelColorRow label={t('顶部颜色')} value={style.topColor} onChange={(color) => setColor('topColor', color)} />
+        <PanelColorRow label={t('底部颜色')} value={style.bottomColor} onChange={(color) => setColor('bottomColor', color)} />
+      </> : <>
+        <PanelColorRow label={t('顶栏顶部')} value={style.topBarTopColor} onChange={(color) => setColor('topBarTopColor', color)} />
+        <PanelColorRow label={t('顶栏底部')} value={style.topBarBottomColor} onChange={(color) => setColor('topBarBottomColor', color)} />
+        <PanelColorRow label={t('侧栏顶部')} value={style.sidebarTopColor} onChange={(color) => setColor('sidebarTopColor', color)} />
+        <PanelColorRow label={t('侧栏底部')} value={style.sidebarBottomColor} onChange={(color) => setColor('sidebarBottomColor', color)} />
+      </>}
+    </>}
+    <PanelColorRow label={t('边缘发光颜色')} value={style.glowColor} onChange={(color) => setColor('glowColor', color)} />
+    <LookRow k={t('边缘发光强度')}>
+      <Ruler label={t('边缘发光强度')} value={style.glowIntensity} min={0} max={100} unit="%" onChange={(glowIntensity) => setPanelStyle({ glowIntensity })} />
+    </LookRow>
+    <div class="rbt-panel-actions">
+      <Btn small class="rbt-panel-save" disabled={!panelStyleIsDirty()} onClick={savePanelStyle}>{t('保存')}</Btn>
+      <Btn small class="rbt-panel-reset" onClick={resetPanelStyle}>{t('重置面板样式')}</Btn>
+    </div>
+  </>;
+}
+
 /** 头像形状：就是酒馆「设置 › UI 主题 › 头像样式」 */
 const AVATARS = [{ id: '0', label: t('圆形') }, { id: '1', label: t('长方形') }, { id: '2', label: t('方形') }, { id: '3', label: t('圆角') }];
 function AvatarRow({ value, onChange }: { value: string; onChange: () => void }) {
@@ -246,6 +305,7 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
               </label>
             </div>
           </LookRow>
+          <PanelStyleRows />
           {look ? <>
             <LookRow k={t('对白颜色')}>
               <div class="rbt-look-dots">

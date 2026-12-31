@@ -5,7 +5,7 @@
  */
 import { t } from '../i18n/i18n';
 import { signal } from '@preact/signals';
-import { confirmText, ctx, saveSettings, settings, toast, escHtml } from '../st/st';
+import { confirmText, ctx, saveSettings, settings, toast, escHtml, type PanelStyleSettings } from '../st/st';
 import { LOOK_COPY, LOOK_NAME } from '../ui/copy';
 import { quoteChoice, quoteColor, QUOTE_NONE, type LookKind } from '../core/quote';
 import type { BgMask } from '../core/bgMask';
@@ -43,6 +43,27 @@ let switching = false;
 export const themeTick = signal(0);
 export const accentId = signal('blue');
 const customAccent = signal<string | null>(null);
+const DEFAULT_GLOW_COLOR = '#b8b4d0';
+export interface PanelStyleState {
+  gradient: boolean;
+  same: boolean;
+  topColor: string;
+  bottomColor: string;
+  topBarTopColor: string;
+  topBarBottomColor: string;
+  sidebarTopColor: string;
+  sidebarBottomColor: string;
+  glowColor: string;
+  glowIntensity: number;
+}
+export const panelStyle = signal<PanelStyleState>({
+  gradient: true, same: true, topColor: '#1e1e21', bottomColor: '#1e1e21',
+  topBarTopColor: '#1e1e21', topBarBottomColor: '#1e1e21', sidebarTopColor: '#1e1e21', sidebarBottomColor: '#1e1e21',
+  glowColor: DEFAULT_GLOW_COLOR, glowIntensity: 50,
+});
+const panelStyleDraft = signal<PanelStyleSettings>({});
+let panelStyleReady = false;
+let savedPanelStyle = '{}';
 /** 对白颜色（core/quote.ts 的 id），null = 不上色。 */
 export const quoteId = signal<string | null>(null);
 
@@ -85,6 +106,118 @@ export function applyLook(): void {
   root.classList.toggle('rbt-read-custom', readWidth.value === 'custom');
   if (readWidth.value === 'custom') root.style.setProperty('--rbd-read-w', `calc(${readChars.value}em + 96px)`); else root.style.removeProperty('--rbd-read-w');
   solidSurface();
+  applyPanelStyle();
+}
+
+function validPanelColor(color: unknown): string | null {
+  if (typeof color !== 'string') return null;
+  const hex = color.trim().replace(/^#/, '');
+  return /^[\da-f]{6}$/i.test(hex) ? `#${hex.toLowerCase()}` : null;
+}
+
+function hexColor(css: string, fallback: string): string {
+  const c = rgba(css);
+  if (!c) return fallback;
+  return `#${c.slice(0, 3).map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function themePanelColors(): { top: string; bottom: string } {
+  const css = getComputedStyle(document.documentElement).getPropertyValue('--rbd-bg1').trim();
+  const bottom = hexColor(css, '#1e1e21');
+  const c = rgba(bottom)!;
+  const top = `#${c.slice(0, 3).map((n) => Math.min(255, Math.round(n) + 12).toString(16).padStart(2, '0')).join('')}`;
+  return { top, bottom };
+}
+
+function rgbaHex(color: string, alpha: number): string {
+  const c = rgba(color)!;
+  return `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha})`;
+}
+
+function applyPanelStyle(): void {
+  if (!panelStyleReady) {
+    panelStyleDraft.value = { ...(settings().panelStyle ?? {}) };
+    savedPanelStyle = JSON.stringify(panelStyleDraft.value);
+    panelStyleReady = true;
+  }
+  const saved = panelStyleDraft.value;
+  const theme = themePanelColors();
+  const topColor = validPanelColor(saved.topColor) ?? theme.top;
+  const bottomColor = validPanelColor(saved.bottomColor) ?? theme.bottom;
+  const topBarTopColor = validPanelColor(saved.topBarTopColor) ?? (saved.same === false ? theme.top : topColor);
+  const topBarBottomColor = validPanelColor(saved.topBarBottomColor) ?? (saved.same === false ? theme.bottom : bottomColor);
+  const sidebarTopColor = validPanelColor(saved.sidebarTopColor) ?? (saved.same === false ? theme.top : topColor);
+  const sidebarBottomColor = validPanelColor(saved.sidebarBottomColor) ?? (saved.same === false ? theme.bottom : bottomColor);
+  const glowIntensity = Math.min(100, Math.max(0, Math.round(Number(saved.glowIntensity ?? 50) || 0)));
+  const glowColor = validPanelColor(saved.glowColor) ?? DEFAULT_GLOW_COLOR;
+  const state: PanelStyleState = {
+    gradient: saved.gradient ?? true,
+    same: saved.same ?? true,
+    topColor, bottomColor, topBarTopColor, topBarBottomColor, sidebarTopColor, sidebarBottomColor,
+    glowColor, glowIntensity,
+  };
+  panelStyle.value = state;
+  const root = document.documentElement;
+  root.classList.toggle('rbt-panel-gradient', state.gradient);
+  root.classList.toggle('rbt-panel-glow', state.glowIntensity > 0);
+  root.style.setProperty('--rbt-panel-topbar-top', state.same ? topColor : topBarTopColor);
+  root.style.setProperty('--rbt-panel-topbar-bottom', state.same ? bottomColor : topBarBottomColor);
+  root.style.setProperty('--rbt-panel-sidebar-top', state.same ? topColor : sidebarTopColor);
+  root.style.setProperty('--rbt-panel-sidebar-bottom', state.same ? bottomColor : sidebarBottomColor);
+  root.style.setProperty('--rbt-edge-line', rgbaHex(glowColor, state.glowIntensity / 100));
+  root.style.setProperty('--rbt-edge-glow', rgbaHex(glowColor, state.glowIntensity / 100 * 0.7));
+}
+
+export function setPanelStyle(patch: Partial<PanelStyleSettings>): void {
+  const saved = { ...panelStyleDraft.value };
+  const values = saved as Record<keyof PanelStyleSettings, unknown>;
+  for (const [key, value] of Object.entries(patch) as [keyof PanelStyleSettings, PanelStyleSettings[keyof PanelStyleSettings]][]) {
+    if (value === undefined) delete values[key];
+    else if (key.toLowerCase().includes('color')) {
+      const color = validPanelColor(value);
+      if (color) values[key] = color;
+    } else if (key === 'glowIntensity' && typeof value === 'number') values[key] = Math.min(100, Math.max(0, Math.round(value)));
+    else if ((key === 'gradient' || key === 'same') && typeof value === 'boolean') values[key] = value;
+  }
+  panelStyleDraft.value = saved;
+  applyPanelStyle();
+}
+
+export function setPanelStyleSame(same: boolean): void {
+  const current = panelStyle.value;
+  const next = { ...panelStyleDraft.value, same };
+  const values = next as Record<keyof PanelStyleSettings, unknown>;
+  if (same) {
+    if (values.topBarTopColor) next.topColor = current.topBarTopColor;
+    else delete next.topColor;
+    if (values.topBarBottomColor) next.bottomColor = current.topBarBottomColor;
+    else delete next.bottomColor;
+    delete next.topBarTopColor; delete next.topBarBottomColor; delete next.sidebarTopColor; delete next.sidebarBottomColor;
+  } else {
+    const top = values.topColor ? current.topColor : undefined;
+    const bottom = values.bottomColor ? current.bottomColor : undefined;
+    for (const key of ['topColor', 'bottomColor'] as const) delete next[key];
+    for (const key of ['topBarTopColor', 'sidebarTopColor'] as const) { if (top) next[key] = top; else delete next[key]; }
+    for (const key of ['topBarBottomColor', 'sidebarBottomColor'] as const) { if (bottom) next[key] = bottom; else delete next[key]; }
+  }
+  panelStyleDraft.value = next;
+  applyPanelStyle();
+}
+
+export function panelStyleIsDirty(): boolean {
+  return JSON.stringify(panelStyleDraft.value) !== savedPanelStyle;
+}
+
+export function savePanelStyle(): void {
+  settings().panelStyle = { ...panelStyleDraft.value };
+  saveSettings();
+  savedPanelStyle = JSON.stringify(panelStyleDraft.value);
+  panelStyle.value = { ...panelStyle.value };
+}
+
+export function resetPanelStyle(): void {
+  panelStyleDraft.value = {};
+  applyPanelStyle();
 }
 
 /** 正文宽度：三档，加一个「自己调」（一行约多少字）。 */
@@ -297,9 +430,21 @@ export function refreshSurface(vars?: SurfaceVars | null): void {
 /** 酒馆换主题、改颜色时把颜色写在 <html style> 上：跟着重新算。 */
 export function watchSurface(): void {
   let t = 0;
-  new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(solidSurface, 100); })
+  let panelTheme = '';
+  const refresh = () => {
+    solidSurface();
+    const colors = themePanelColors();
+    const next = `${colors.top}|${colors.bottom}`;
+    if (next !== panelTheme) {
+      panelTheme = next;
+      applyPanelStyle();
+    }
+  };
+  new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(refresh, 100); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
   solidSurface();
+  const colors = themePanelColors();
+  panelTheme = `${colors.top}|${colors.bottom}`;
 }
 
 /** 酒馆「自定义 CSS」旁边的开关（1.20 起才有）：只停用，不动内容。没有这个开关时返回 false。 */
