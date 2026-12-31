@@ -882,6 +882,7 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-home-bg-popover > .rbt-home-bg-file,
 .rbt-home-bg-popover > .rbt-home-palette-details,
 .rbt-home-bg-popover > .rbt-home-settings-save { grid-column: 1 / -1; }
+.rbt-home-bg-popover > label:first-child { row-gap: 8px; }
 .rbt-home-bg-popover > label:first-child select { grid-column: 1 / -1; }
 .rbt-home-bg-popover > label select { min-width: 0; height: 40px; padding: 0 8px; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-s); background: var(--rbd-bg2); color: var(--rbd-text1); font: inherit; }
 .rbt-home-bg-popover input[type="range"] {
@@ -2529,6 +2530,7 @@ body.rbt-shell #send_form > .rbt-to-latest { position: absolute; bottom: calc(10
   --rbt-home-final-button: #2a2038;
   --rbt-home-final-button-border: #5a4468;
   --rbt-home-final-pinned: #f2b4cb;
+  --rbt-home-final-more-dots: #ffd7e5;
   --rbt-home-final-title: #ffd7e5;
   --rbt-home-final-meta: #cdb4ff;
   --rbt-home-final-preview: #e4d9ee;
@@ -2600,6 +2602,7 @@ body.rbt-shell #send_form > .rbt-to-latest { position: absolute; bottom: calc(10
   font-size: 20px;
   text-shadow: 0 1px 4px var(--rbd-bg1), 0 0 8px var(--rbd-bg1);
 }
+.rbt-home-grid:not(.list) .rbt-hcard-grid-more { color: var(--rbt-home-final-more-dots); }
 @media (min-width: 1001px) {
   .rbt-home-inner { container: rbt-home / inline-size; }
   .rbt-home-grid:not(.list) .rbt-hcard { box-sizing: border-box; aspect-ratio: 2 / 3; height: auto; }

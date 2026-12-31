@@ -51,21 +51,21 @@ const SORT_KEY = 'rbt-shell-char-sort';
 const VIEW_KEY = 'rbt-shell-char-view';
 type HomeView = 'grid' | 'list';
 const HOME_BG_KEY = 'rbt-shell-home-background';
-type HomePalette = { cardBorder: string; pinnedBorder: string; portraitFade: string; actionStart: string; actionEnd: string; actionText: string; button: string; buttonBorder: string; pinned: string; title: string; meta: string; preview: string; homeTitleStart: string; homeTitleEnd: string };
+type HomePalette = { cardBorder: string; pinnedBorder: string; portraitFade: string; actionStart: string; actionEnd: string; actionText: string; button: string; buttonBorder: string; pinned: string; moreDots: string; title: string; meta: string; preview: string; homeTitleStart: string; homeTitleEnd: string };
 const DEFAULT_HOME_PALETTE: HomePalette = {
   cardBorder: '#4a3858', pinnedBorder: '#e3a3ba', portraitFade: '#160e20',
   actionStart: '#f2b4cb', actionEnd: '#c9a2f0', actionText: '#23101f', button: '#2a2038', buttonBorder: '#5a4468',
-  pinned: '#f2b4cb', title: '#ffd7e5', meta: '#cdb4ff', preview: '#e4d9ee', homeTitleStart: '#f2b4cb', homeTitleEnd: '#c9a2f0',
+  pinned: '#f2b4cb', moreDots: '#ffd7e5', title: '#ffd7e5', meta: '#cdb4ff', preview: '#e4d9ee', homeTitleStart: '#f2b4cb', homeTitleEnd: '#c9a2f0',
 };
 const HOME_PALETTE_FIELDS: { key: keyof HomePalette; label: string }[] = [
   { key: 'cardBorder', label: '卡片边框' }, { key: 'pinnedBorder', label: '置顶卡片边框' },
-  { key: 'pinned', label: '置顶标记底色' }, { key: 'title', label: '标题文字' },
+  { key: 'pinned', label: '置顶标记底色' }, { key: 'moreDots', label: '更多按钮颜色' },
+  { key: 'portraitFade', label: '立绘底部渐隐颜色' }, { key: 'title', label: '标题文字' },
   { key: 'meta', label: '时间和消息数' }, { key: 'preview', label: '聊天预览' },
-  { key: 'portraitFade', label: '立绘底部渐隐颜色' },
+  { key: 'homeTitleStart', label: '首页标题渐变（起点）' }, { key: 'homeTitleEnd', label: '首页标题渐变（终点）' },
   { key: 'button', label: '普通按钮底色' }, { key: 'buttonBorder', label: '普通按钮边框' },
-  { key: 'actionText', label: '强调文字' }, { key: 'actionStart', label: '强调渐变（起点）' },
-  { key: 'actionEnd', label: '强调渐变（终点）' }, { key: 'homeTitleStart', label: '首页标题渐变（起点）' },
-  { key: 'homeTitleEnd', label: '首页标题渐变（终点）' },
+  { key: 'actionStart', label: '强调渐变（起点）' }, { key: 'actionEnd', label: '强调渐变（终点）' },
+  { key: 'actionText', label: '强调文字' },
 ];
 type HomeBackground = { mode: 'theme' | 'solid' | 'image'; color: string; image: string; dim: number; blur: number; cardColor: string; cardOpacity: number; palette: HomePalette };
 type HomeBackgroundPatch = Partial<Omit<HomeBackground, 'palette'>> & { palette?: Partial<HomePalette> };
@@ -126,6 +126,9 @@ function HomePickerSwatch({ color, label, popupPosition = 'left', onChange, onOp
       const popupHost = picker.shadowRoot?.querySelector<HTMLElement>('toolcool-color-picker-popup');
       if (!panel || !popupHost) return;
       if (!popupHost.shadowRoot?.querySelector<HTMLElement>('.popup')) return;
+      const EyeDropperApi = (window as Window & {
+        EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> };
+      }).EyeDropper;
       if (portalRef.current !== popupHost) {
         portalRef.current?.remove();
         portalRef.current = popupHost;
@@ -134,6 +137,20 @@ function HomePickerSwatch({ color, label, popupPosition = 'left', onChange, onOp
           if (value) popupHost.style.setProperty(variable, value);
         }
         document.body.append(popupHost);
+        const popup = popupHost.shadowRoot?.querySelector<HTMLElement>('.popup');
+        if (EyeDropperApi && !window.matchMedia('(pointer: coarse)').matches && popup && !popup.querySelector('.rbt-home-eyedropper')) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'rbt-home-eyedropper';
+          button.textContent = t('从屏幕取色');
+          button.style.cssText = 'display:block;width:100%;min-height:30px;margin-top:6px;border:1px solid var(--tool-cool-color-picker-popup-border-color,#888);border-radius:4px;background:var(--tool-cool-color-picker-popup-bg,#fff);color:inherit;font:inherit;cursor:pointer;';
+          button.addEventListener('click', () => {
+            void new EyeDropperApi().open()
+              .then(({ sRGBHex }) => picker.setAttribute('color', sRGBHex))
+              .catch(() => {});
+          });
+          popup.append(button);
+        }
         const closeOutside = (event: MouseEvent) => {
           const target = event.target as Node;
           if (picker.contains(target) || popupHost.contains(target)) return;
@@ -487,7 +504,7 @@ function Card({ it, chat, list, managing, selected, onSelect }: { it: CharItem; 
   );
 }
 
-function HomeBackgroundSettings({ value, onChange: update, onSave, onRevert }: { value: HomeBackground; onChange: (patch: HomeBackgroundPatch) => void; onSave: () => void; onRevert: () => void }) {
+function HomeBackgroundSettings({ value, onChange: update, onSave, onRevert, onRevertCardColor }: { value: HomeBackground; onChange: (patch: HomeBackgroundPatch) => void; onSave: () => void; onRevert: () => void; onRevertCardColor: () => void }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
   const [selectedPalette, setSelectedPalette] = useState<keyof HomePalette>('cardBorder');
@@ -513,7 +530,7 @@ function HomeBackgroundSettings({ value, onChange: update, onSave, onRevert }: {
       </div>}
       <label>{t('变暗')} <span>{value.dim}%</span><input type="range" min="0" max="80" value={value.dim} onInput={(e) => update({ dim: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
       <label>{t('模糊')} <span>{value.blur}px</span><input type="range" min="0" max="24" value={value.blur} onInput={(e) => update({ blur: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
-      <label>{t('列表底色')}<span class="rbt-home-card-color"><HomePickerSwatch color={value.cardColor || '#171522'} label={t('列表底色')} popupPosition="right" buttonSize="32px" onChange={(color) => update({ cardColor: color })} /><button type="button" title={t('跟随主题')} aria-label={t('跟随主题')} onClick={() => update({ cardColor: '' })}><i class="fa-solid fa-rotate-left" /></button></span></label>
+      <label>{t('列表底色')}<span class="rbt-home-card-color"><HomePickerSwatch color={value.cardColor || '#171522'} label={t('列表底色')} popupPosition="right" buttonSize="32px" onChange={(color) => update({ cardColor: color })} /><button type="button" title={t('还原到上次保存的颜色')} aria-label={t('跟随主题')} onClick={onRevertCardColor}><i class="fa-solid fa-rotate-left" /></button></span></label>
       <label>{t('列表底色不透明度')} <span>{value.cardOpacity}%</span><input type="range" min="0" max="100" value={value.cardOpacity} onInput={(e) => update({ cardOpacity: Number((e.currentTarget as HTMLInputElement).value) })} /></label>
       <details class="rbt-home-palette-details">
         <summary>{t('首页配色')}</summary>
@@ -746,6 +763,7 @@ export function HomeGallery() {
       '--rbt-home-final-button': homeBackground.palette.button,
       '--rbt-home-final-button-border': homeBackground.palette.buttonBorder,
       '--rbt-home-final-pinned': homeBackground.palette.pinned,
+      '--rbt-home-final-more-dots': homeBackground.palette.moreDots,
       '--rbt-home-final-title': homeBackground.palette.title,
       '--rbt-home-final-meta': homeBackground.palette.meta,
       '--rbt-home-final-preview': homeBackground.palette.preview,
@@ -759,7 +777,7 @@ export function HomeGallery() {
         <div class="rbt-home-title-row">
           <h1><span class="rbt-home-title-text">{t('角色')}</span> <small>{all.length}</small></h1>
           {!managing && <div class="rbt-home-actions">
-            <HomeBackgroundSettings value={homeBackground} onChange={updateHomeBackground} onSave={sync.savePreview} onRevert={sync.revertBackgroundPalette} />
+            <HomeBackgroundSettings value={homeBackground} onChange={updateHomeBackground} onSave={sync.savePreview} onRevert={sync.revertBackgroundPalette} onRevertCardColor={sync.revertBackgroundCardColor} />
             {!phone && importAction}
             <NewMenu />
           </div>}

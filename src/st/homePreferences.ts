@@ -116,11 +116,23 @@ export function createHomeSync(initial: HomePreferences) {
     publish(preview ? merge(committed, preview) : committed);
   }
 
+  function revertBackgroundCardColor() {
+    if (!preview?.background || !Object.hasOwn(preview.background, 'cardColor')) return;
+    const remaining = { ...preview.background };
+    delete remaining.cardColor;
+    if (Object.keys(remaining).length) preview = { ...preview, background: remaining };
+    else {
+      const { background: _background, ...rest } = preview;
+      preview = Object.keys(rest).length ? rest : undefined;
+    }
+    publish(preview ? merge(committed, preview) : committed);
+  }
+
   function subscribe(apply: (settings: HomePreferences) => void) {
     listeners.add(apply);
     apply(current);
     return () => { listeners.delete(apply); };
   }
 
-  return { refresh, update, preview: previewUpdate, savePreview, revertBackgroundPalette, subscribe, get: () => current };
+  return { refresh, update, preview: previewUpdate, savePreview, revertBackgroundPalette, revertBackgroundCardColor, subscribe, get: () => current };
 }

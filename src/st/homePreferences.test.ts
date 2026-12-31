@@ -96,6 +96,15 @@ it('reverts only the uncommitted palette preview to the last saved palette', asy
   expect(uploadCalls).toBe(0);
 });
 
+it('reverts only the uncommitted list background color to the last saved color', () => {
+  const home = createHomeSync({ background: { mode: 'theme', cardColor: '#123456', dim: 10 } });
+  home.preview({ background: { cardColor: '#abcdef', dim: 35 } });
+  home.revertBackgroundCardColor();
+
+  expect(home.get().background).toEqual({ mode: 'theme', cardColor: '#123456', dim: 35 });
+  expect(uploadCalls).toBe(0);
+});
+
 it('keeps a newer local edit made during a failed write and retries it', async () => {
   saved = { view: 'grid', background: { dim: 15 } };
   const desktop = createHomeSync({});
