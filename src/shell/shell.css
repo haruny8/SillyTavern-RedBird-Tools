@@ -235,6 +235,9 @@ body.rbt-shell #top-settings-holder .drawer-content.rbt-ext-drawer {
   box-shadow: none !important;
   background: var(--rbd-bg1) !important;
 }
+body.rbt-shell #top-settings-holder > .drawer > .drawer-content:is(#left-nav-panel, #PersonaManagement, #rm_extensions_block, #right-nav-panel, #WorldInfo, #rm_api_block, #user-settings-block, #Backgrounds, #AdvancedFormatting, .rbt-ext-drawer):not(.openDrawer) {
+  transition-duration: 0s;
+}
 /* ---- 面板放在哪 ----
    打开的面板外面那层贴在屏幕顶上、高度是 0，里面用一格和屏幕一样大的 grid 把面板放在正中；
    这一层不接点击，点面板外面还是点到压暗的背景上。
@@ -790,6 +793,22 @@ body.rbt-shell #qr--popout { z-index: 41; }
 
 /* =================================================== 首页：角色画廊 === */
 body.rbt-shell.rbt-home #sheld { visibility: hidden; }
+body.rbt-shell.rbt-home #sheld .welcomeRecent .recentChat .avatar {
+  transition: var(--animation-duration-2x) ease, visibility 0s;
+}
+body.rbt-shell.rbt-home #sheld .mes:is([type="assistant_message"], [type="welcome_prompt"]) .mesAvatarWrapper > .avatar:has(> img[src$="five.png"]) {
+  transition: var(--animation-duration-2x) ease, visibility 0s;
+}
+body.rbt-shell.rbt-home #sheld .welcomeRecent .recentChat .chatActions button,
+body.rbt-shell.rbt-home #sheld .welcomeRecent .recentChatList > .showMoreChats {
+  transition: all 0.5s ease, visibility 0s;
+}
+body.rbt-shell.rbt-home #sheld .welcomePanel :is(.showRecentChats, .recentChatsSettings, .hideRecentChats, .welcomeShortcuts > a, .welcomeShortcuts > button) {
+  transition-property: all, visibility;
+  transition-duration: 0.5s, 0s;
+  transition-timing-function: ease;
+}
+body.rbt-shell.rbt-home #sheld .welcomePanel :is(.showRecentChats, .recentChatsSettings, .hideRecentChats) { transition: opacity 0.5s ease, visibility 0s !important; }
 
 .rbt-home-gallery {
   position: fixed;
