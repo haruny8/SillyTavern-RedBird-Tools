@@ -887,7 +887,7 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-home-bg-popover > label:first-child,
 .rbt-home-bg-popover > .rbt-home-bg-file,
 .rbt-home-bg-popover > .rbt-home-palette-details,
-.rbt-home-bg-popover > .rbt-home-settings-save { grid-column: 1 / -1; }
+.rbt-home-bg-popover > .rbt-home-settings-actions { grid-column: 1 / -1; }
 .rbt-home-bg-popover > label:first-child { row-gap: 8px; }
 .rbt-home-bg-popover > label:first-child select { grid-column: 1 / -1; }
 .rbt-home-bg-popover > label select { min-width: 0; height: 40px; padding: 0 8px; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-s); background: var(--rbd-bg2); color: var(--rbd-text1); font: inherit; }
@@ -955,7 +955,9 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-home-palette-swatch > .rbt-home-color-picker { flex: none; }
 .rbt-home-palette-reset { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 6px; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-s); background: var(--rbd-bg2); color: var(--rbd-text2); font: inherit; cursor: pointer; }
 .rbt-home-palette-reset:hover { background: var(--rbd-bg2-hover); color: var(--rbd-text1); }
-.rbt-home-settings-save { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-s); background: var(--rbd-accent); color: var(--rbd-on-accent); font: inherit; cursor: pointer; }
+.rbt-home-settings-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rbt-home-settings-actions > button { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; margin-top: 0; }
+.rbt-home-settings-save { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: 1px solid var(--rbd-hairline); border-radius: var(--rbd-r-s); background: var(--rbd-accent); color: var(--rbd-on-accent); font: inherit; cursor: pointer; }
 .rbt-home-settings-save:hover { filter: brightness(1.08); }
 .rbt-home-new-chev { font-size: 9px !important; opacity: 0.6 !important; margin-left: 2px; }
 .rbt-home-newmenu {

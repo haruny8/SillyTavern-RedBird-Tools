@@ -543,11 +543,13 @@ function HomeBackgroundSettings({ value, onChange: update, onSave, onRevert, onR
             }} />
           </div>)}
         </div>
+      </details>
+      <div class="rbt-home-settings-actions">
+        <button type="button" class="rbt-home-settings-save" onClick={onSave}><i class="fa-solid fa-floppy-disk" aria-hidden="true" /> {t('保存首页设置')}</button>
         <button type="button" class="rbt-home-palette-reset" onClick={onRevert}>
           <i class="fa-solid fa-rotate-left" aria-hidden="true" /> {t('还原首页配色')}
         </button>
-      </details>
-      <button type="button" class="rbt-home-settings-save" onClick={onSave}><i class="fa-solid fa-floppy-disk" aria-hidden="true" /> {t('保存首页设置')}</button>
+      </div>
     </section>}
   </div>;
 }
