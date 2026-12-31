@@ -13,7 +13,7 @@ import { compact, homeActive } from './Shell';
 import { charsTick, createCharacter, createTag, listCharacters, openCharacter, setTagOn, toggleFavorite, duplicateCharacter, type CharItem } from './characters';
 import { closeDrawer, openDrawer, openDrawers } from './drawers';
 import { characterPortraitUrl, loadCharacterProfile, saveCharacterProfile, setCharacterAvatar, type CharacterProfileData } from './characterProfile';
-import { CharacterProfileActions, CharacterTokenCount } from './CharacterProfileActions';
+import { CharacterLorebooks, CharacterProfileActions, CharacterTokenCount } from './CharacterProfileActions';
 
 const selectedAvatar = signal('');
 const phoneDetail = signal(false);
@@ -131,6 +131,7 @@ function CharacterEditor({ item, onBack, phoneChat = false }: { item: CharItem; 
               </> : <>
                 <Btn onClick={() => { void toggleFavorite(fresh); }}><i class={`fa-solid ${fresh.fav ? 'fa-thumbtack' : 'fa-star'}`} aria-hidden="true" /> {fresh.fav ? t('取消置顶') : t('置顶@@角色')}</Btn>
                 <Btn onClick={() => { void duplicateCharacter(fresh); }}><i class="fa-regular fa-copy" aria-hidden="true" /> {t('复制一份')}</Btn>
+                <CharacterProfileActions item={fresh} disabled={busy || avatarBusy} inChat={currentAvatar() === item.ref} profile={profile} onPrimary={(value) => update('primaryLorebook', value)} onExtras={(value) => update('extraLorebooks', value)} />
               </>}
             {compact.value && !phoneChat && homeActive.value && <CharacterProfileActions item={fresh} disabled={busy || avatarBusy} inChat={currentAvatar() === item.ref} profile={profile} phoneChat onPrimary={(value) => update('primaryLorebook', value)} onExtras={(value) => update('extraLorebooks', value)} />}
           </div>
@@ -143,7 +144,9 @@ function CharacterEditor({ item, onBack, phoneChat = false }: { item: CharItem; 
             : <Btn class="rbt-char-camera" aria-label={t('换头像')} disabled={busy || avatarBusy} onClick={() => { void changeAvatar(); }}><i class="fa-solid fa-camera" aria-hidden="true" /> {t('换头像')}</Btn>}
         </div>
       </header>
-      {!phoneChat && <CharacterProfileActions item={fresh} disabled={busy || avatarBusy} inChat={currentAvatar() === item.ref} profile={profile} onPrimary={(value) => update('primaryLorebook', value)} onExtras={(value) => update('extraLorebooks', value)} />}
+      {!compact.value && profile && <section class="rbt-char-section rbt-char-lorebook-card">
+        <CharacterLorebooks profile={profile} onPrimary={(value) => update('primaryLorebook', value)} onExtras={(value) => update('extraLorebooks', value)} />
+      </section>}
       {loadError ? <div class="rbt-char-empty">{t('没能读取角色卡。请刷新页面再试。')}</div>
         : !profile ? <div class="rbt-char-empty">{t('正在读取…')}</div>
           : <>

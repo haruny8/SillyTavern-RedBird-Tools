@@ -4,6 +4,7 @@ import { loaded, toast } from '../st/st';
 import { worldNames } from '../tools/cards/cards';
 import { Btn } from '../ui/Btn';
 import { SearchBox } from '../ui/Field';
+import { MoreMenu } from '../ui/Menu';
 import { Sheet } from '../ui/Sheet';
 import { deleteCharacters, exportCharacters, type CharItem } from './characters';
 import { countCharacterTokens, type CharacterProfileData } from './characterProfile';
@@ -70,7 +71,7 @@ export function CharacterLorebooks({ profile, onPrimary, onExtras }: {
   const extras = profile.extraLorebooks ?? [];
   const names = [...new Set([...worldNames(), primary, ...extras].filter(Boolean))];
   const additionalNames = names.filter((name) => name !== primary);
-  return <section class="rbt-char-more-group">
+  return <div class="rbt-char-more-group rbt-char-lorebooks">
     <h3>{t('世界书')}</h3>
     <button type="button" class="rbt-char-lore-row" onClick={() => setPicker('primary')}>
       <span><b>{t('主世界书')}</b><small>{primary || t('无')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" />
@@ -80,7 +81,7 @@ export function CharacterLorebooks({ profile, onPrimary, onExtras }: {
     </button>
     {picker === 'primary' && <LorebookPicker mode="primary" names={names} selected={primary} onPrimary={onPrimary} onExtras={onExtras} onClose={() => setPicker(null)} />}
     {picker === 'additional' && <LorebookPicker mode="additional" names={additionalNames} selected={extras} onPrimary={onPrimary} onExtras={onExtras} onClose={() => setPicker(null)} />}
-  </section>;
+  </div>;
 }
 
 export function CharacterTokenCount({ profile }: { profile: CharacterProfileData }) {
@@ -144,32 +145,16 @@ export function CharacterProfileActions({ item, disabled, inChat, profile, onPri
       {picker && profile && <LorebookPicker mode={picker} names={picker === 'primary' ? names : additionalNames} selected={picker === 'primary' ? profile.primaryLorebook ?? '' : profile.extraLorebooks ?? []} onPrimary={onPrimary} onExtras={onExtras} onClose={() => setPicker(null)} onBack={() => { setPicker(null); setOpen(true); }} />}
     </>;
   }
-  return <details class="rbt-char-section rbt-char-more">
-    <summary>{t('更多')}</summary>
-    <div class="rbt-char-more-body">
-      {inChat && <div class="rbt-char-hero-actions rbt-char-chat-actions">
-        <Btn disabled={busy} onClick={() => { void run(() => loaded.personas.showCharConnections()); }}>
-          <i class="fa-solid fa-face-smile" aria-hidden="true" /> {t('已关联的人设')}
-        </Btn>
-        <Btn onClick={() => document.querySelector<HTMLElement>('#result_info .rm_stats_button')?.click()}>
-          <i class="fa-solid fa-ranking-star" aria-hidden="true" /> {t('聊天统计')}
-        </Btn>
-      </div>}
-      {profile && <CharacterLorebooks profile={profile} onPrimary={onPrimary} onExtras={onExtras} />}
-      <div class="rbt-char-more-group rbt-char-file-group">
-        <h3>{t('文件')}</h3>
-        <div class="rbt-char-hero-actions">
-          <Btn disabled={disabled || busy} onClick={() => { void run(() => exportCharacters([item], 'png')); }}>
-            <i class="fa-solid fa-file-export" aria-hidden="true" /> {t('导出 PNG')}
-          </Btn>
-          <Btn disabled={disabled || busy} onClick={() => { void run(() => exportCharacters([item], 'json')); }}>
-            <i class="fa-solid fa-file-export" aria-hidden="true" /> {t('导出 JSON')}
-          </Btn>
-          <Btn kind="danger" disabled={disabled || busy} onClick={() => { void run(() => deleteCharacters([item])); }}>
-            <i class="fa-solid fa-trash" aria-hidden="true" /> {t('删除')}
-          </Btn>
-        </div>
-      </div>
-    </div>
-  </details>;
+  const items = [
+    ...(inChat ? [
+      { icon: 'fa-face-smile', text: t('已关联的人设'), disabled: busy, onClick: () => { void run(() => loaded.personas.showCharConnections()); } },
+      { icon: 'fa-ranking-star', text: t('聊天统计'), onClick: () => document.querySelector<HTMLElement>('#result_info .rm_stats_button')?.click() },
+    ] : []),
+    { icon: 'fa-file-export', text: t('导出为 PNG'), sep: inChat, disabled: disabled || busy, onClick: () => { void run(() => exportCharacters([item], 'png')); } },
+    { icon: 'fa-file-export', text: t('导出为 JSON'), disabled: disabled || busy, onClick: () => { void run(() => exportCharacters([item], 'json')); } },
+    { icon: 'fa-trash', text: t('删除角色'), danger: true, sep: true, disabled: disabled || busy, onClick: () => { void run(() => deleteCharacters([item])); } },
+  ];
+  return <MoreMenu title={item.name} ariaLabel={t('更多操作')} triggerClass="rbt-char-actions-trigger" menuClass="rbt-char-actions-menu" fitViewport items={items}>
+    <i class="fa-solid fa-ellipsis" aria-hidden="true" />
+  </MoreMenu>;
 }

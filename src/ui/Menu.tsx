@@ -3,10 +3,11 @@
  * 电脑上贴着按钮弹出；手机上从底部弹出：顶上写这是谁的菜单，最下面一个「取消」。
  * 点菜单外面、按 Esc 关掉，由调用方处理（menuRef 指向菜单本身）。
  */
-import { createContext, type ComponentChildren, type Ref } from 'preact';
+import { createContext, Fragment, type ComponentChildren, type Ref } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
+import { btnClass } from './Btn';
 
 /** 弹出的面板放在哪。酒馆的 body 自成一层，里面的东西盖不过和 body 并列的：悬浮球面板要放到 html 里 */
 export const OverlayHost = createContext<Element>(document.body);
@@ -18,9 +19,12 @@ export const isPhone = (): boolean => !!window.matchMedia?.('(max-width: 1000px)
  * 小菜单。电脑上贴着按钮弹出；手机上是底部弹出的面板：顶上写这是什么的菜单，最下面一个「取消」。
  * 点菜单外面、按 Esc 都会关掉（由调用方处理）。
  */
-export function Menu({ title, img, cls, menuRef, onClose, children, closeLabel = t('取消'), style, mobilePopover = false }: { title: string; /** 手机：标题上面放这张图（角色头像），标题写全、不截断 */ img?: string; cls: string; menuRef: Ref<HTMLDivElement>; onClose: () => void; children: ComponentChildren; /** 改了马上生效的菜单写「完成」 */ closeLabel?: string; /** 电脑上：按钮在会滚动、会裁切的容器里时，用 fixed 坐标贴着按钮弹出 */ style?: Record<string, string | number>; /** 需要在手机上也贴着按钮弹出的紧凑菜单 */ mobilePopover?: boolean }) {
+export function Menu({ title, img, cls, menuRef, onClose, children, closeLabel = t('取消'), style, mobilePopover = false, portalDesktop = false }: { title: string; /** 手机：标题上面放这张图（角色头像），标题写全、不截断 */ img?: string; cls: string; menuRef: Ref<HTMLDivElement>; onClose: () => void; children: ComponentChildren; /** 改了马上生效的菜单写「完成」 */ closeLabel?: string; /** 电脑上：按钮在会滚动、会裁切的容器里时，用 fixed 坐标贴着按钮弹出 */ style?: Record<string, string | number>; /** 需要在手机上也贴着按钮弹出的紧凑菜单 */ mobilePopover?: boolean; /** 电脑上：把 fixed 菜单放到覆盖层宿主，逃出滚动和裁切容器 */ portalDesktop?: boolean }) {
   const host = useContext(OverlayHost);
-  if (!isPhone() || mobilePopover) return <div class={cls} ref={menuRef} role="menu" style={style}>{children}</div>;
+  if (!isPhone() || mobilePopover) {
+    const menu = <div class={cls} ref={menuRef} role="menu" style={style}>{children}</div>;
+    return portalDesktop && !isPhone() ? createPortal(menu, host) : menu;
+  }
   return createPortal(
     <div class="rbt-asheet-wrap">
       <div class="rbt-asheet" ref={menuRef} role="menu" aria-label={title} data-lint-spacing="ok">
@@ -36,7 +40,7 @@ export function Menu({ title, img, cls, menuRef, onClose, children, closeLabel =
 /** next：点了还有下一步（选东西、弹面板、确认）——右边一个「›」，不在文字后面加「…」 */
 /** dot：用一个彩色圆点代替图标（比如世界书的触发方式：常驻蓝、关键字绿、向量紫） */
 /** sub：名字下面一行小字，说清这一项具体会做什么 */
-export interface MoreItem { icon: string; text: string; sub?: string; danger?: boolean; next?: boolean; dot?: string; onClick: () => void }
+export interface MoreItem { icon: string; text: string; sub?: string; danger?: boolean; disabled?: boolean; sep?: boolean; next?: boolean; dot?: string; onClick: () => void }
 
 /**
  * 一行末尾的 ⋯：点开是这一行的其他操作（重命名、删除等）。电脑上贴着按钮弹出，手机上从底部弹出。
@@ -46,7 +50,7 @@ export interface MoreItem { icon: string; text: string; sub?: string; danger?: b
 /** 用别的内容当按钮、按钮又在屏幕左半边：菜单和按钮左边对齐往右弹。其余的右边对齐往左弹，不然会伸出窗口被切掉 */
 const fromLeft = (children: ComponentChildren, b: DOMRect): boolean => !!children && b.left < window.innerWidth / 2;
 
-export function MoreMenu({ title, img, items, disabled, children }: { title: string; disabled?: boolean; img?: string; items: MoreItem[]; children?: ComponentChildren }) {
+export function MoreMenu({ title, img, items, disabled, children, ariaLabel, triggerClass, menuClass, fitViewport = false }: { title: string; disabled?: boolean; img?: string; items: MoreItem[]; children?: ComponentChildren; ariaLabel?: string; triggerClass?: string; menuClass?: string; fitViewport?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<Record<string, string | number> | undefined>();
   const ref = useRef<HTMLDivElement>(null);
@@ -56,7 +60,8 @@ export function MoreMenu({ title, img, items, disabled, children }: { title: str
     if (b) {
       const up = window.innerHeight - b.bottom < 40 + items.length * 36;
       const x: Record<string, string> = fromLeft(children, b) ? { left: `${b.left}px`, right: 'auto' } : { right: `${window.innerWidth - b.right}px` };
-      setPos({ position: 'fixed', ...x, ...(up ? { top: 'auto', bottom: `${window.innerHeight - b.top + 4}px` } : { top: `${b.bottom + 4}px` }) });
+      const available = up ? b.top - 12 : window.innerHeight - b.bottom - 12;
+      setPos({ position: 'fixed', ...x, ...(fitViewport ? { maxHeight: `${Math.max(0, available)}px` } : {}), ...(up ? { top: 'auto', bottom: `${window.innerHeight - b.top + 4}px` } : { top: `${b.bottom + 4}px` }) });
     }
     setOpen(!open);
   };
@@ -84,14 +89,15 @@ export function MoreMenu({ title, img, items, disabled, children }: { title: str
   }, [open]);
   return (
     <div class="rbt-more" ref={ref}>
-      <button type="button" disabled={disabled} class={children ? 'rbt-more-trigger' : 'rbt-iconbtn rbt-more-btn'} aria-haspopup="menu" aria-expanded={open} title={children ? title : t('「{name}」的更多操作', { name: title })} aria-label={t('「{name}」的更多操作', { name: title })} onClick={(e) => { e.stopPropagation(); toggle(); }}>
+      <button type="button" disabled={disabled} class={triggerClass ? btnClass({ class: triggerClass }) : (children ? 'rbt-more-trigger' : 'rbt-iconbtn rbt-more-btn')} aria-haspopup="menu" aria-expanded={open} title={ariaLabel ?? (children ? title : t('「{name}」的更多操作', { name: title }))} aria-label={ariaLabel ?? t('「{name}」的更多操作', { name: title })} onClick={(e) => { e.stopPropagation(); toggle(); }}>
         {children ?? <i class="fa-solid fa-ellipsis" />}
       </button>
       {open && (
-        <Menu title={title} img={img} cls="rbt-more-menu" menuRef={menuRef} style={pos} onClose={() => setOpen(false)}>
-          {items.map((it) => (
-            <button key={it.text} type="button" role="menuitem" class={it.danger ? 'danger' : ''} onClick={() => { ref.current?.querySelector('button')?.focus({ preventScroll: true }); setOpen(false); it.onClick(); }}>{it.dot ? <span class={`rbt-wi-dot ${it.dot} rbt-menu-dot`} aria-hidden="true" /> : <i class={`fa-solid ${it.icon} fa-fw`} />} {it.sub ? <span class="rbt-menu-two">{it.text}<small>{it.sub}</small></span> : it.text}{it.next && <i class="fa-solid fa-chevron-right rbt-menu-next" aria-hidden="true" />}</button>
-          ))}
+        <Menu title={title} img={img} cls={`rbt-more-menu${menuClass ? ` ${menuClass}` : ''}`} menuRef={menuRef} style={fitViewport ? { ...pos, overflowY: 'auto', overscrollBehavior: 'contain' } : pos} onClose={() => setOpen(false)} portalDesktop={fitViewport}>
+          {items.map((it) => <Fragment key={it.text}>
+            {it.sep && <div class="rbt-float-sep" role="separator" />}
+            <button type="button" role="menuitem" class={it.danger ? 'danger' : ''} disabled={it.disabled} onClick={() => { ref.current?.querySelector('button')?.focus({ preventScroll: true }); setOpen(false); it.onClick(); }}>{it.dot ? <span class={`rbt-wi-dot ${it.dot} rbt-menu-dot`} aria-hidden="true" /> : <i class={`fa-solid ${it.icon} fa-fw`} />} {it.sub ? <span class="rbt-menu-two">{it.text}<small>{it.sub}</small></span> : it.text}{it.next && <i class="fa-solid fa-chevron-right rbt-menu-next" aria-hidden="true" />}</button>
+          </Fragment>)}
         </Menu>
       )}
     </div>
