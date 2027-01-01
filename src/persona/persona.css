@@ -44,6 +44,9 @@ body.rbt-shell #PersonaManagement.rbt-pe-own > :not(.rbt-sheet-head):not(#rbt-pe
 h2.rbt-pe-name { margin: 4px 0 0; font-size: 36px; line-height: 1.15; font-weight: 800; color: var(--rbd-text1); overflow-wrap: anywhere; }
 .rbt-pe-nick { color: color-mix(in srgb, var(--rbd-text1) 80%, transparent); font-size: 14px; }
 .rbt-pe-uses { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+button.rbt-pe-hero-link { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; max-width: 100%; padding: 0 10px 0 4px; border-radius: 999px; background: var(--g3); color: var(--t1); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+button.rbt-pe-hero-link > img { flex: none; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+button.rbt-pe-hero-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rbt-pe-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .rbt-pe-pic { position: relative; flex: none; height: 300px; max-width: 46%; border-radius: 14px; overflow: hidden; box-shadow: var(--rbd-shadow-menu); }
 .rbt-pe-pic > img { display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain; }

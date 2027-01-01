@@ -165,24 +165,6 @@
     flex: none;
     margin-right: auto;
   }
-  .rbt-pe.phone .rbt-pe-hero-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 32px;
-    max-width: 100%;
-    padding: 0 10px 0 4px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--g3);
-    color: var(--t1);
-    font: inherit;
-    font-size: 13px;
-    text-align: left;
-    cursor: pointer;
-  }
-  .rbt-pe.phone .rbt-pe-hero-link > img { flex: none; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
-  .rbt-pe.phone .rbt-pe-hero-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .rbt-pe.phone > .rbt-pe-back { display: none; }
   .rbt-char-actions-sheet { max-height: 80vh !important; max-height: 80dvh !important; }
   .rbt-char-actions-sheet > .rbt-sheet2-head { flex: none; }
