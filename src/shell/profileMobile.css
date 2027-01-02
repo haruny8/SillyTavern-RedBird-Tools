@@ -168,7 +168,7 @@
   .rbt-pe.phone > .rbt-pe-back { display: none; }
   .rbt-char-actions-sheet { max-height: 80vh !important; max-height: 80dvh !important; }
   .rbt-char-actions-sheet > .rbt-sheet2-head { flex: none; }
-  .rbt-char-actions-sheet > .rbt-sheet2-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); }
+  .rbt-char-actions-sheet > .rbt-sheet2-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(16px + var(--rbt-safe-bottom)); }
   .rbt-char-sheet-actions { display: flex; flex-direction: column; min-width: 0; }
   .rbt-char-sheet-action {
     display: flex;

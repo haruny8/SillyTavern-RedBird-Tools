@@ -7,6 +7,7 @@ import { createPortal } from 'preact/compat';
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { OverlayHost } from './Menu';
+import { syncViewportOverlays } from '../shell/viewport';
 
 const stop = (e: Event) => e.stopPropagation();
 
@@ -14,6 +15,7 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, foo
   const box = useRef<HTMLDivElement>(null);
   const host = useContext(OverlayHost);
   useEffect(() => {
+    syncViewportOverlays();
     // 键盘：打开时焦点进到这一块，Tab 只在里面转，关掉后回到原来的按钮
     const before = document.activeElement as HTMLElement | null;
     box.current?.focus({ preventScroll: true });

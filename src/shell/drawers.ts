@@ -10,6 +10,7 @@ import { titleBarElement } from '../ui/TitleBar';
 import { t } from '../i18n/i18n';
 import { currentChatKey } from './recent';
 import { shellOn } from './Shell';
+import { syncViewportOverlays } from './viewport';
 
 export type DrawerKey =
   | 'preset' | 'api' | 'persona' | 'extensions' | 'settings' | 'backgrounds' | 'formatting'
@@ -310,6 +311,7 @@ function onLayerPress(e: Event): void {
 }
 
 function syncOpenState(): void {
+  syncViewportOverlays();
   const open = DRAWERS.filter((d) => el(d)?.classList.contains('openDrawer')).map((d) => d.key);
   for (const k of openDrawers.value) if (!open.includes(k)) closeNestedOf(k);
   if (open.includes('characters')) { syncCharacterTitle(); syncCharacterTokens(); }

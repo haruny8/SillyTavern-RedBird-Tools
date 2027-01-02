@@ -44,6 +44,7 @@ import {
   type RecentChat,
 } from './recent';
 import { SearchBox } from '../ui/Field';
+import { startViewportTracking } from './viewport';
 
 export const shellOn = signal(false);
 export const leftCollapsed = signal(false);
@@ -794,6 +795,7 @@ function keepPageInPlace(): void {
 
 export function initShellState(): void {
   shellOn.value = settings().shellEnabled;
+  startViewportTracking();
   keepPageInPlace();
   try {
     leftCollapsed.value = localStorage.getItem(COLLAPSE_KEY) === '1';

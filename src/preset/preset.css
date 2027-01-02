@@ -25,8 +25,8 @@ body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own:has(.rbt-ps-dirty
 @media (max-width: 1000px) {
   #rbt-ps-root .rbt-ps { --rbt-ps-edge: 16px; }
   /* 手机最下面是圆角和横条：多留一截，按钮不贴边、不被切掉 */
-  #rbt-ps-root .rbt-ps-dirty { padding-bottom: max(18px, 8px + env(safe-area-inset-bottom, 0px)); }
-  #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) .rbt-mbar { bottom: calc(50px - var(--rbt-ps-foot) + max(18px, 8px + env(safe-area-inset-bottom, 0px))); }
+  #rbt-ps-root .rbt-ps-dirty { padding-bottom: max(18px, 8px + var(--rbt-safe-bottom)); }
+  #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) .rbt-mbar { bottom: calc(50px - var(--rbt-ps-foot) + max(18px, 8px + var(--rbt-safe-bottom))); }
   #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) { min-height: calc(100dvh - 106px); }
 }
 /* 在全局工具箱里：和管理条一样，是浮在底部的一条 */

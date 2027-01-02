@@ -212,7 +212,7 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 /* 竖排的弹性布局里上下留白不合并：免得这一行出现、消失时列表跳 4 */
 .rbt-side.phone:has(> .rbt-side-keep:not([hidden]) > .rbt-side-upd) .rbt-side-filter { margin-bottom: 0; }
 #rbt-ext-root > .rbt-side.phone:has(> .rbt-side-keep:not([hidden]) > .rbt-side-upd) { min-height: calc(100dvh - var(--rbt-ext-head, 56px) - 48px); }
-.rbt-side.phone .rbt-side-upd { --upd-x: 16px; --upd-b: 32px; padding-bottom: max(18px, 8px + env(safe-area-inset-bottom, 0px)); background: var(--rbd-bg1); }
+.rbt-side.phone .rbt-side-upd { --upd-x: 16px; --upd-b: 32px; padding-bottom: max(18px, 8px + var(--rbt-safe-bottom)); background: var(--rbd-bg1); }
 .rbt-sheet-body > .rbt-side.phone .rbt-side-upd { --upd-x: var(--rbd-inset); --upd-b: var(--rbd-s-6); }
 /* 关掉三栏界面时，全局工具箱在右边的工具箱里：留白是 12、24 */
 .rbt-dock-global:has(.rbt-side-upd) { display: flex; flex-direction: column; box-sizing: border-box; }

@@ -1206,10 +1206,10 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-scope textarea.text_pole.rbt-long-area { flex: 1; width: 100%; min-height: 0; max-height: none; margin: 0 !important; padding: 12px !important; font-size: 14px !important; resize: none; line-height: 1.6; overscroll-behavior: contain; }
 @media (max-width: 1000px) {
   /* 铺满看得到的那一块：--rbt-vv-* 是去掉键盘后的位置和高度 */
-  .rbt-sheet2-wrap:has(> .rbt-long-sheet) { top: var(--rbt-vv-top, 0); height: var(--rbt-vv-h, 100dvh); }
+  .rbt-sheet2-wrap:has(> .rbt-long-sheet) { top: var(--rbt-vv-top, 0px); height: var(--rbt-vv-height, 100dvh); }
   .rbt-sheet2.wide.rbt-long-sheet { height: 100%; max-height: none; border: 0; border-radius: 0; }
   .rbt-sheet2.rbt-long-sheet > .rbt-sheet2-grab { display: none; }
-  .rbt-sheet2.rbt-long-sheet > .rbt-sheet2-head { align-items: center; padding-top: max(10px, env(safe-area-inset-top)); }
+  .rbt-sheet2.rbt-long-sheet > .rbt-sheet2-head { align-items: center; padding-top: max(10px, var(--rbt-safe-top)); }
   .rbt-sheet2.rbt-long-sheet > .rbt-sheet2-body { padding-bottom: 12px; }
 }
 .rbt-self-start { align-self: flex-start; }
@@ -1734,7 +1734,7 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 .rbt-menu-portal .rbt-menu {
   position: absolute; left: 0; right: 0; bottom: 0; top: auto; max-height: 75vh; color: var(--t1);
   background: var(--rbd-menu);
-  border-radius: 16px 16px 0 0; border: 0; padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0; border: 0; padding-bottom: calc(8px + var(--rbt-safe-bottom));
 }
 .rbt-menu-portal .rbt-menu-title { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 16px; font-size: 15px; font-weight: 600; color: var(--t1); }
 /* 小按钮和只有图标的按钮（铅笔、⋯）：聊天工具箱、全局工具箱一样，都是 26px 高（字上下 4px）。

@@ -198,7 +198,7 @@ button.rbt-wi-collapse { font-size: 12px; }
 
 
 /* ===== 浮在最上面的面板（全局设置、备注和绑定的角色卡）：电脑上在中间，手机上从底部弹出 ===== */
-.rbt-sheet2-wrap { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 10050; display: flex; align-items: flex-start; justify-content: center; }
+.rbt-sheet2-wrap { position: fixed; top: var(--rbt-vv-top, 0px); left: var(--rbt-vv-left, 0px); width: var(--rbt-vv-width, 100dvw); height: var(--rbt-vv-height, 100dvh); z-index: 10050; display: flex; align-items: flex-start; justify-content: center; }
 .rbt-sheet2-scrim { position: absolute; inset: 0; background: var(--rbd-scrim); }
 .rbt-sheet2 { position: relative; margin-top: 7vh; width: min(560px, 94vw); max-height: 86vh; display: flex; flex-direction: column; border-radius: 14px; background: var(--rbd-bg1); color: var(--rbd-text1); box-shadow: var(--rbd-shadow-modal); border: 1px solid var(--rbd-line); }
 .rbt-sheet2.wide { width: min(900px, 94vw); }
@@ -244,10 +244,10 @@ input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; w
   h2.rbt-wi-title-h { font-size: 20px; flex: 1 1 auto; margin-right: auto; -webkit-line-clamp: 3; }
   /* 手机：面板从底部弹出 */
   .rbt-sheet2-wrap { align-items: flex-end; }
-  .rbt-sheet2, .rbt-sheet2.wide { margin: 0; width: 100%; max-height: 90vh; border-radius: 16px 16px 0 0; border-bottom: 0; }
+  .rbt-sheet2, .rbt-sheet2.wide { margin: 0; width: 100%; max-height: 90%; border-radius: 16px 16px 0 0; border-bottom: 0; }
   .rbt-sheet2-grab { display: block; width: 36px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--rbd-text1) 25%, transparent); margin: 8px auto 0; }
   .rbt-sheet2-head { padding: 8px 12px 6px 16px; }
-  .rbt-sheet2-body { padding: 4px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .rbt-sheet2-body { padding: 4px 16px calc(20px + var(--rbt-safe-bottom)); }
   .rbt-wi-gcols { grid-template-columns: minmax(0, 1fr); }
   /* 手机：名字在上、滑条占满一行 */
   .rbt-wi-grow-row:has(> .rbt-ruler) { flex-wrap: wrap; gap: 6px; padding: 10px 0; }

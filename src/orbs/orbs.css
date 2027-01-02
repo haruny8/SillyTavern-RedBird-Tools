@@ -49,7 +49,7 @@
 .rbt-sheet2-foot .rbt-switch > span { inset: 12px 4px; }
 .rbt-orbs .rbt-btn.rbt-orb-pick { width: 100%; }
 @media (max-width: 1000px) {
-  .rbt-orbs > .rbt-sheet2-foot { padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .rbt-orbs > .rbt-sheet2-foot { padding: 8px 16px calc(12px + var(--rbt-safe-bottom)); }
 }
 /* 盖在最上面：比任何悬浮球都高 */
 .rbt-orb-ring { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; border: 3px solid var(--rbd-accent); animation: rbt-orb-in 0.2s ease-out; }
@@ -72,7 +72,7 @@
 .rbt-orb-qrrow .qr--button { display: flex; align-items: center; justify-content: center; flex: none; margin: 0; padding: 2px 8px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 10px; color: var(--SmartThemeBodyColor); font-size: 12px; line-height: 20px; white-space: nowrap; cursor: pointer; }
 /* 手机上按屏幕底边定位不准：先铺一层和屏幕一样大的，再放在它里面 */
 .rbt-orb-stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 2147483647; pointer-events: none; }
-.rbt-orb-bar { position: absolute; pointer-events: auto; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 24px; background: var(--rbd-bg1); color: var(--rbd-text1); font-size: 14px; box-shadow: var(--rbd-shadow-menu); }
+.rbt-orb-bar { position: absolute; pointer-events: auto; left: 50%; bottom: calc(96px + var(--rbt-safe-bottom)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 24px; background: var(--rbd-bg1); color: var(--rbd-text1); font-size: 14px; box-shadow: var(--rbd-shadow-menu); }
 .rbt-orb-bar > span { min-width: 0; }
 .rbt-orb-bar > .rbt-btn { flex: none; border-radius: 18px; }
 @media (prefers-reduced-motion: reduce) { .rbt-orb-ring, .rbt-orb-hint.miss, .rbt-orb-miss { animation: none; } .rbt-sheet2.rbt-orbs, .rbt-orb-cover, .rbt-orb-hint, .rbt-orb-row .rbt-we-eye { transition: none; } .rbt-orb-row .rbt-we-eye:active { transform: none; } }
